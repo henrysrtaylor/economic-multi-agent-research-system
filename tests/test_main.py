@@ -1,11 +1,10 @@
-"""Tests for the example utility function."""
+"""Tests for the example load_prompt."""
 
-from project_name.utils.name import add
+from agenticfactchecker.prompts import load_prompt
 
 
-def test_add_function() -> None:
+def test_load_prompts_function() -> None:
     """
-    Test the add function with various inputs to ensure it returns the correct sum.
+    Test the load_prompt function with example input.
     """
-    assert add(2, 3) == 5
-    assert add(-1, 1) == 0
+    assert isinstance(load_prompt("helpful"), str)

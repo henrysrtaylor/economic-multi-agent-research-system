@@ -7,9 +7,9 @@ from langchain_core.messages import (
     SystemMessage,
     convert_to_openai_messages,
 )
-
-# from langchain_openai import ChatOpenAI
 from openai import OpenAI
+
+from agenticfactchecker.prompts import load_prompt
 
 # Load variables from .env file
 load_dotenv()
@@ -38,9 +38,14 @@ client = OpenAI(
     max_retries=MAX_RETRIES,
 )
 
+
+# Load agent prompts
+helpful_sys_prompt = load_prompt("helpful")
+
+
 # Use inside your agent's reasoning loop
 messages = [
-    SystemMessage(content="You are a helpful agent."),
+    SystemMessage(content=helpful_sys_prompt),
 ]
 
 
@@ -99,7 +104,6 @@ def main():
         print("\n")
 
         messages.append(AIMessage(full_response))
-
         messages = messages[-MAX_HISTORY:]
 
 
