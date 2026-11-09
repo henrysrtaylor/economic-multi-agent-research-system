@@ -7,4 +7,4 @@ def test_load_prompts_function() -> None:
     """
     Test the load_prompt function with example input.
     """
-    assert isinstance(load_prompt("helpful"), str)
+    assert isinstance(load_prompt("factchecker"), str)
