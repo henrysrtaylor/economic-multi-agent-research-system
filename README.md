@@ -2,6 +2,11 @@
 
 A modern Python starter template for new projects and experiments. It includes uv dependency management, Ruff linting and formatting, pytest with coverage, and GitHub Actions continuous integration.
 
+## Related Projects
+
+- [Secure Azure ML environment](https://github.com/henrysrtaylor/azure-secure-ml-env): Infrastructure for securely hosting ML workloads.
+- [Azure RAG workflow accelerator](https://github.com/henrysrtaylor/azure-rag-accelerator): Retrieval-augmented generation workflows that could support evidence retrieval.
+
 ## 📋 Core Components
 
 - `pyproject.toml`: Project metadata, dependencies, supported Python version, build configuration, and settings for Ruff and pytest.
