@@ -1,3 +1,5 @@
+"""Text instructions for agents and utilities for loading prompt files."""
+
 from pathlib import Path
 
 
