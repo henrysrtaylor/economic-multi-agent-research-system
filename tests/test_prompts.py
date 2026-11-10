@@ -1,4 +1,4 @@
-"""Tests for the example load_prompt."""
+"""Tests for prompts sub module."""
 
 from agenticfactchecker.prompts.common import load_prompt
 

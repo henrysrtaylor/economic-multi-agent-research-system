@@ -1,4 +1,3 @@
-import json
 import os
 from typing import TYPE_CHECKING
 
@@ -15,9 +14,9 @@ from openai import OpenAI
 
 from agenticfactchecker.prompts.common import load_prompt
 from agenticfactchecker.tools import agenticfactchecker_tools
-from agenticfactchecker.tools.common import run_tool_call
+from agenticfactchecker.tools.common import parse_tool_arguments, run_tool_call
 
-if TYPE_CHECKING:
+if TYPE_CHECKING: # only runs in IDE
     from openai.types.chat import ChatCompletionMessage
 
 
@@ -49,7 +48,7 @@ class FactCheckerAgent:
 
         self.tools_by_name = tools_by_name
 
-    def call_model(self, messages: list) -> ChatCompletionMessage:
+    def _call_model(self, messages: list) -> ChatCompletionMessage:
         """Call chat endpoint using client."""
         completion = self.client.chat.completions.create(
             model=self.model,
@@ -63,11 +62,11 @@ class FactCheckerAgent:
         )
         return completion.choices[0].message
 
-    def run_agent(self, messages: list) -> str:
+    def run(self, messages: list) -> str:
         """Run agent loop, enabling tool calls."""
 
         for _ in range(self.max_tool_rounds):
-            reply = self.call_model(messages)
+            reply = self._call_model(messages)
             calls = reply.tool_calls or []
 
             messages.append(
@@ -76,7 +75,9 @@ class FactCheckerAgent:
                     tool_calls=[
                         {
                             "name": call.function.name,
-                            "args": json.loads(call.function.arguments),
+                            "args": parse_tool_arguments(
+                                call.function.arguments, default={}
+                            ),
                             "id": call.id,
                             "type": "tool_call",
                         }
@@ -150,4 +151,4 @@ agent = FactCheckerAgent(
 query = "What was UK inflation between 2019 and 2021?"
 
 messages = [HumanMessage(content=query)]
-print(agent.run_agent(messages))
+print(agent.run(messages))
