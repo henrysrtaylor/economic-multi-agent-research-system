@@ -1,6 +1,6 @@
 """Tests for the example load_prompt."""
 
-from agenticfactchecker.prompts import load_prompt
+from agenticfactchecker.prompts.common import load_prompt
 
 
 def test_load_prompts_function() -> None:
