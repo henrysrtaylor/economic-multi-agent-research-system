@@ -155,7 +155,7 @@ def get_data_economic_indicators_world_bank(
     ):
         return (
             "Please provide three-letter country codes "
-            "forrom get_country_codes_world_bank."
+            "from get_country_codes_world_bank."
         )
 
     country_codes_path = ";".join(country_codes)
