@@ -1,4 +1,5 @@
 from typing import TYPE_CHECKING
+
 from langchain_core.messages import (
     AIMessage,
     SystemMessage,
@@ -8,6 +9,7 @@ from langchain_core.messages import (
 from langchain_core.utils.function_calling import convert_to_openai_tool
 from openai import OpenAI
 
+from agenticfactchecker.agents.base import BaseAgent
 from agenticfactchecker.tools import agenticfactchecker_tools
 from agenticfactchecker.tools.common import parse_tool_arguments, run_tool_call
 
@@ -22,7 +24,7 @@ tool_schemas = [convert_to_openai_tool(tool) for tool in agenticfactchecker_tool
 tools_by_name = {tool.name: tool for tool in agenticfactchecker_tools}
 
 
-class FactCheckerAgent:
+class FactCheckerAgent(BaseAgent):
     def __init__(
         self,
         client: OpenAI,
@@ -33,8 +35,6 @@ class FactCheckerAgent:
         max_tokens: int,
         max_tool_rounds: int,
     ):
-        __name__ = "FactCheckerAgent"
-        
         self.client = client
         self.model = model
         self.system_prompt = system_prompt
@@ -97,4 +97,3 @@ class FactCheckerAgent:
                 messages.append(ToolMessage(content=result, tool_call_id=call.id))
 
         return "[Stopped]: tool-call limit reached."
-
