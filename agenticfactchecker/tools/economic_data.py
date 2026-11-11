@@ -90,7 +90,7 @@ def get_name_economic_indicators_world_bank(metric_topic: str | list[str]) -> st
     """
     TRUNC_CHARACTERS = 200
     MAX_MATCHES_RETURNED = 10
-    
+
     topics = [metric_topic] if isinstance(metric_topic, str) else metric_topic
     queries = [topic.strip().casefold() for topic in topics]
     if not queries or not all(queries):
@@ -122,16 +122,15 @@ def get_name_economic_indicators_world_bank(metric_topic: str | list[str]) -> st
                 break
             page += 1
 
-
         total_matches = len(matches)
         shown = dict(list(matches.items())[:MAX_MATCHES_RETURNED])
-        
+
         if total_matches == 0:
             return (
                 "There are no economic indicators related to "
                 f"metric_topic {metric_topic}."
             )
-        
+
         result = {"total_matches": total_matches, "indicators": shown}
         if total_matches > MAX_MATCHES_RETURNED:
             result["note"] = (
@@ -139,7 +138,6 @@ def get_name_economic_indicators_world_bank(metric_topic: str | list[str]) -> st
                 "Search with a more specific topic to narrow the results."
             )
         return json.dumps(result, indent=2)
-    
 
     except requests.RequestException, ValueError, KeyError, TypeError:
         return (

@@ -6,7 +6,6 @@ from langchain_core.messages import (
 
 from agenticfactchecker.agents import agent_builder
 
-
 factcheckeragent = agent_builder("factchecker")
 
 query = "What was UK inflation between 2019 and 2021?"
