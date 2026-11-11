@@ -16,8 +16,8 @@ from agenticfactchecker.prompts.common import load_prompt
 from agenticfactchecker.tools import agenticfactchecker_tools
 from agenticfactchecker.tools.common import parse_tool_arguments, run_tool_call
 
-if TYPE_CHECKING: # only runs in IDE
-    from openai.types.chat import ChatCompletionMessage
+if TYPE_CHECKING:  # only runs in IDE
+    from openai.types.chat.chat_completion import Choice
 
 
 # Load tools in format that the OpenAI api expects
@@ -48,7 +48,7 @@ class FactCheckerAgent:
 
         self.tools_by_name = tools_by_name
 
-    def _call_model(self, messages: list) -> ChatCompletionMessage:
+    def _call_model(self, messages: list) -> Choice:
         """Call chat endpoint using client."""
         completion = self.client.chat.completions.create(
             model=self.model,
@@ -60,13 +60,19 @@ class FactCheckerAgent:
             ),
             tools=tool_schemas,
         )
-        return completion.choices[0].message
+        return completion.choices[0]
 
     def run(self, messages: list) -> str:
         """Run agent loop, enabling tool calls."""
 
         for _ in range(self.max_tool_rounds):
-            reply = self._call_model(messages)
+            choice = self._call_model(messages)
+            reply = choice.message
+
+            # if finish is due to token limits
+            if choice.finish_reason == "length":
+                return "Response was cut off by the token limit."
+
             calls = reply.tool_calls or []
 
             messages.append(
@@ -93,7 +99,7 @@ class FactCheckerAgent:
                 result = run_tool_call(call, self.tools_by_name)
                 messages.append(ToolMessage(content=result, tool_call_id=call.id))
 
-        return "Stopped: tool-call limit reached."
+        return "[Stopped]: tool-call limit reached."
 
 
 ########################################################################
