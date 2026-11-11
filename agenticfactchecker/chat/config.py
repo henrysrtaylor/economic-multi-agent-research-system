@@ -1,7 +1,7 @@
 """Typed chat configuration."""
 
-import os
 from dataclasses import dataclass
+
 
 @dataclass(frozen=True)
 class ChatConfig:

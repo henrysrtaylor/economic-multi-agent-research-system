@@ -61,7 +61,7 @@ class FactCheckerAgent(BaseAgent):
 
     def run(self, messages: list) -> str:
         """Run agent loop for each tool call until content messages or
-            max_tool_rounds.
+        max_tool_rounds.
         """
 
         for _ in range(self.max_tool_rounds):

@@ -1,3 +1,3 @@
 """Reuseable chat functions"""
 
-from .config import ChatConfig
+from agenticfactchecker.chat.config import ChatConfig as ChatConfig

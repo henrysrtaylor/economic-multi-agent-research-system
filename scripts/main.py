@@ -3,13 +3,10 @@
 from langchain_core.messages import (
     AIMessage,
     HumanMessage,
-    SystemMessage,
-    convert_to_openai_messages,
 )
 
-from agenticfactchecker.chat import ChatConfig
 from agenticfactchecker.agents import agent_builder
-
+from agenticfactchecker.chat import ChatConfig
 
 # Chat parameters
 MAX_HISTORY = ChatConfig.MAX_HISTORY
@@ -32,8 +29,8 @@ def main():
             break
 
         user_message = HumanMessage(content=user_input.strip())
-        messages.append(user_message) # mutable
-        
+        messages.append(user_message)  # mutable
+
         response = factcheckeragent.run(messages)
 
         print(f"\nAssistant: {response}", end="", flush=True)
@@ -47,8 +44,9 @@ def main():
         #     delta = chunk.choices[0].delta
         #     chunk_reasoning = None
         #     if SHOW_THINKING:
-        #         chunk_reasoning = getattr(delta, "reasoning_content", None) or getattr(
-        #             delta, "reasoning", None
+        #         chunk_reasoning = (
+        #             getattr(delta, "reasoning_content", None) or
+        #             getattr(delta, "reasoning", None)
         #         )
 
         #         # Reasoning output
