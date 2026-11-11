@@ -1,10 +1,6 @@
-import os
 from typing import TYPE_CHECKING
-
-from dotenv import load_dotenv
 from langchain_core.messages import (
     AIMessage,
-    HumanMessage,
     SystemMessage,
     ToolMessage,
     convert_to_openai_messages,
@@ -12,11 +8,10 @@ from langchain_core.messages import (
 from langchain_core.utils.function_calling import convert_to_openai_tool
 from openai import OpenAI
 
-from agenticfactchecker.prompts.common import load_prompt
 from agenticfactchecker.tools import agenticfactchecker_tools
 from agenticfactchecker.tools.common import parse_tool_arguments, run_tool_call
 
-if TYPE_CHECKING:  # only runs in IDE
+if TYPE_CHECKING:  # imported for type checkers only
     from openai.types.chat.chat_completion import Choice
 
 
@@ -38,6 +33,8 @@ class FactCheckerAgent:
         max_tokens: int,
         max_tool_rounds: int,
     ):
+        __name__ = "FactCheckerAgent"
+        
         self.client = client
         self.model = model
         self.system_prompt = system_prompt
@@ -101,60 +98,3 @@ class FactCheckerAgent:
 
         return "[Stopped]: tool-call limit reached."
 
-
-########################################################################
-# <think> ...reasoning... </think>
-# Let me look up the country code first.
-# <tool_call>{"name": "...", "arguments": {...}}</tool_call>
-
-
-# Load variables from .env file
-load_dotenv()
-
-
-# Model deployment
-BASE_URL = os.getenv("LLM_BASE_URL", None)
-MODEL_NAME = os.getenv("LLM_MODEL", None)
-API_KEY = os.getenv("LLM_API_KEY", None)
-
-# Agent parameters
-TEMPERATURE = 0
-REASONING_EFFORT = "low"
-MAX_TOKENS = 6000
-MAX_TOOL_ROUNDS = 8
-
-# Chat parameters
-MAX_HISTORY = 10
-SHOW_THINKING = True
-
-# Client parameters
-TIMEOUT = None
-MAX_RETRIES = 1
-
-
-# Initialize model pointing to local Ollama runtime
-client = OpenAI(
-    base_url=BASE_URL,
-    api_key=API_KEY,
-    timeout=TIMEOUT,
-    max_retries=MAX_RETRIES,
-)
-
-# Load agent prompts
-SYS_PROMPT = load_prompt("factchecker")
-
-agent = FactCheckerAgent(
-    client=client,
-    model=MODEL_NAME,
-    system_prompt=SYS_PROMPT,
-    temperature=TEMPERATURE,
-    reasoning_effort=REASONING_EFFORT,
-    max_tokens=MAX_TOKENS,
-    max_tool_rounds=MAX_TOOL_ROUNDS,
-)
-
-
-query = "What was UK inflation between 2019 and 2021?"
-
-messages = [HumanMessage(content=query)]
-print(agent.run(messages))
