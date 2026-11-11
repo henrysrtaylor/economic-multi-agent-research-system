@@ -1,9 +1,11 @@
 """Typed model configuration."""
 
-from dataclasses import dataclass
 import os
+from dataclasses import dataclass
+
 from dotenv import load_dotenv
 
+from agenticfactchecker.agents.factchecker import FactCheckerAgent
 
 load_dotenv()
 
@@ -13,12 +15,15 @@ class FactCheckerConfig:
     """
     Parameters for factchecker agent.
     """
-    
+
+    # Agent class to build
+    AGENT_CLASS = FactCheckerAgent
+
     # Model deployment
     BASE_URL = os.getenv("LLM_BASE_URL", None)
     MODEL_NAME = os.getenv("LLM_MODEL", None)
     API_KEY = os.getenv("LLM_API_KEY", None)
-    
+
     # Agent parameters
     TEMPERATURE = 0
     REASONING_EFFORT = "low"
