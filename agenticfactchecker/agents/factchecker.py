@@ -60,7 +60,9 @@ class FactCheckerAgent(BaseAgent):
         return completion.choices[0]
 
     def run(self, messages: list) -> str:
-        """Run agent loop, enabling tool calls."""
+        """Run agent loop for each tool call until content messages or
+            max_tool_rounds.
+        """
 
         for _ in range(self.max_tool_rounds):
             choice = self._call_model(messages)
