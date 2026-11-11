@@ -10,6 +10,8 @@ To work on:
 - Explore patterns of message queues
 - Explore how multi agent systems can work together: as a tool only?
 - Explore additional agents: web, newspaper
+- Add streaming
+- Explore showing logic tokens
 
 ## 🤝 Related Projects
 
