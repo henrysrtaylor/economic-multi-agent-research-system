@@ -11,10 +11,7 @@ def parse_tool_arguments(raw_arguments: str, default: dict | None = None) -> dic
     try:
         arguments = json.loads(raw_arguments)
         if not isinstance(arguments, dict):
-            raise ValueError(
-                "[Tool Failure]: "
-                "Tool arguments must be a JSON object."
-            )
+            raise ValueError("Tool arguments must be a JSON object.")
     except ValueError:
         # Must add default value as tool requires dictionary
         # If none then raise error.
@@ -30,11 +27,10 @@ def run_tool_call(call, tools_by_name: dict) -> str:
         tool = tools_by_name.get(call.function.name, None)
         if tool is None:
             return (
-                "[Tool Failure]: Unknown tool. "
-                f"Available tools: {list(tools_by_name)}"
+                f"[Tool Failure]: Unknown tool. Available tools: {list(tools_by_name)}"
             )
         arguments = parse_tool_arguments(call.function.arguments)
         return str(tool.invoke(arguments))
 
-    except Exception as e: # if cannot read args or other exceptions
+    except Exception as e:  # if cannot read args or other exceptions
         return f"[Tool Failure]: {call.function.name} failed: {e}"
