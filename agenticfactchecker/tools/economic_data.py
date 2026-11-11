@@ -7,11 +7,18 @@ from langchain_core.tools import tool
 @tool
 def get_country_codes_world_bank(country_name: str | list[str]) -> str:
     """
-    Retrieve country and territory codes from the World Bank for downstream queries.
+    Look up World Bank country and territory codes from names or codes.
+
+    Use this first to get the three-letter codes that
+    get_data_economic_indicators_world_bank requires.
 
     Args:
         country_name: One name/code or a list, such as ['United Kingdom', 'France']
             or ['GBR', 'FRA']. Partial names and two-letter codes are also accepted.
+
+    Returns:
+        JSON mapping each matching country name to its three-letter code, or a
+        message if nothing matches. Aggregates such as 'World' are excluded.
     """
     names = [country_name] if isinstance(country_name, str) else country_name
     queries = list(dict.fromkeys(name.strip().casefold() for name in names))
@@ -67,12 +74,23 @@ def get_country_codes_world_bank(country_name: str | list[str]) -> str:
 @tool
 def get_name_economic_indicators_world_bank(metric_topic: str | list[str]) -> str:
     """
-    Retrieve indicator IDs, names, and descriptions matching any supplied topic.
+    Search World Bank indicators by name to find the ID of the one you need.
+
+    Use this to get the indicator ID for get_data_economic_indicators_world_bank.
+    Only indicator names are searched, not their descriptions.
 
     Args:
         metric_topic: One topic or a list, for example
-            ['inflation', 'unemployment'].
+            ['inflation', 'unemployment']. Indicators matching any topic are returned.
+
+    Returns:
+        JSON with total_matches and indicators (each with an id and a truncated
+        description). At most 10 are shown. If total_matches is higher, a note says
+        so; search again with a more specific topic.
     """
+    TRUNC_CHARACTERS = 200
+    MAX_MATCHES_RETURNED = 10
+
     topics = [metric_topic] if isinstance(metric_topic, str) else metric_topic
     queries = [topic.strip().casefold() for topic in topics]
     if not queries or not all(queries):
@@ -93,24 +111,33 @@ def get_name_economic_indicators_world_bank(metric_topic: str | list[str]) -> st
 
             for indicator in indicators:
                 description = indicator.get("sourceNote", "")
-                searchable_text = f"{indicator['name']} {description}".casefold()
+                searchable_text = f"{indicator['name']}".casefold()
                 if any(query in searchable_text for query in queries):
                     matches[indicator["name"]] = {
                         "id": indicator["id"],
-                        "description": description,
+                        "description": description[:TRUNC_CHARACTERS],
                     }
 
             if page >= int(metadata["pages"]):
                 break
             page += 1
 
-        if len(matches) == 0:
+        total_matches = len(matches)
+        shown = dict(list(matches.items())[:MAX_MATCHES_RETURNED])
+
+        if total_matches == 0:
             return (
                 "There are no economic indicators related to "
                 f"metric_topic {metric_topic}."
             )
-        else:
-            return json.dumps(matches, indent=2)
+
+        result = {"total_matches": total_matches, "indicators": shown}
+        if total_matches > MAX_MATCHES_RETURNED:
+            result["note"] = (
+                f"Showing {MAX_MATCHES_RETURNED} of {total_matches} matches. "
+                "Search with a more specific topic to narrow the results."
+            )
+        return json.dumps(result, indent=2)
 
     except requests.RequestException, ValueError, KeyError, TypeError:
         return (
@@ -126,9 +153,10 @@ def get_data_economic_indicators_world_bank(
     year_start: int,
     year_end: int,
 ) -> str:
-    """Retrieve indicators over an inclusive year range, with source URLs.
+    """Retrieve World Bank indicator values over an inclusive year range.
 
-    Return a JSON object containing data and source_urls for the fetched pages.
+    Get the country codes and indicator IDs first, using
+    get_country_codes_world_bank and get_name_economic_indicators_world_bank.
 
     Args:
         economic_metric: One indicator ID or a list of IDs from
@@ -138,6 +166,12 @@ def get_data_economic_indicators_world_bank(
             such as ['GBR', 'FRA']. Resolve names with get_country_codes_world_bank.
         year_start: First year, inclusive, for example 2015.
         year_end: Last year, inclusive, for example 2021.
+
+    Returns:
+        JSON with data (one record per country, indicator and year; a value may be
+        null if no figure is available) and source_urls (the requests made, for
+        citing the source). Otherwise a message if the arguments are invalid or
+        no data is found.
     """
     if not 1000 <= year_start <= year_end <= 9999:
         return "Please provide four-digit years with year_start <= year_end."

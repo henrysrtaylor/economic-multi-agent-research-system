@@ -1,6 +1,17 @@
-# py-project-starter
+# Agentic Fact Checker
 
-A modern Python starter template for new projects and experiments. It includes uv dependency management, Ruff linting and formatting, pytest with coverage, and GitHub Actions continuous integration.
+To work on:
+
+- Explore orcestrator agent
+- Explore facts being split by orcestrator or specific agent
+- Explore making prompts better
+- Explore more capable models - Foundry?
+- Explore agents rewritting from their sub run flow before returning
+- Explore patterns of message queues
+- Explore how multi agent systems can work together: as a tool only?
+- Explore additional agents: web, newspaper
+- Add streaming
+- Explore showing logic tokens
 
 ## 🤝 Related Projects
 
@@ -9,16 +20,11 @@ A modern Python starter template for new projects and experiments. It includes u
 
 ## 📋 Core Components
 
-- `pyproject.toml`: Project metadata, dependencies, supported Python version, build configuration, and settings for Ruff and pytest.
-- uv: The project and dependency manager. It creates the local environment, installs dependencies, and runs project tools.
-- Ruff: A fast Python linter and formatter. It identifies code-quality issues, can automatically fix many of them, and verifies consistent code formatting.
-- GitHub Actions: The workflow in `.github/workflows/ci.yml` runs automated checks on pushes and pull requests.
-- `.venv`: The local virtual environment created by `uv sync`. Do not commit it to Git.
-- `uv.lock`: The dependency lock file that records exact package versions. Commit it to Git so development and CI use the same dependencies.
+- sample
 
 ## 📈 Future Roadmap
 
-- Placeholder for template
+- sample
 
 ## 📂 Project Structure
 
@@ -87,17 +93,3 @@ uv run ruff check .
 uv run ruff format --check .
 uv run pytest
 ```
-
-## 🤝 Contributing
-
-Contributions are welcome! As the project is still in early development, please open an issue before starting substantial work so that proposed changes can be discussed and coordinated.
-
-To contribute:
-
-1. Fork the repository.
-2. Create a branch for your change.
-3. Install the development dependencies with `uv sync`.
-4. Run the linting and test checks.
-5. Submit a pull request describing your changes.
-
-Bug reports, feature suggestions, documentation improvements, and new agent ideas are all welcome.
