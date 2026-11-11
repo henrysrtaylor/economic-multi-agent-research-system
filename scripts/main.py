@@ -1,56 +1,25 @@
-import os
+"""For testing multi-agent system"""
 
-from dotenv import load_dotenv
 from langchain_core.messages import (
     AIMessage,
     HumanMessage,
-    SystemMessage,
-    convert_to_openai_messages,
 )
-from openai import OpenAI
 
-from agenticfactchecker.prompts import load_prompt
-
-# Load variables from .env file
-load_dotenv()
-
-# Model deployment
-BASE_URL = os.getenv("LLM_BASE_URL", None)
-MODEL_NAME = os.getenv("LLM_MODEL", None)
-API_KEY = os.getenv("LLM_API_KEY", None)
-
-# Model parameters
-TEMPERATURE = 0
-REASONING_EFFORT = "low"
-MAX_TOKENS = 2000
+from agenticfactchecker.agents import agent_builder
+from agenticfactchecker.chat import ChatConfig
 
 # Chat parameters
-MAX_HISTORY = 10
-SHOW_THINKING = True
-TIMEOUT = None
-MAX_RETRIES = 1
-
-# Initialize model pointing to local Ollama runtime
-client = OpenAI(
-    base_url=BASE_URL,
-    api_key=API_KEY,
-    timeout=TIMEOUT,
-    max_retries=MAX_RETRIES,
-)
+MAX_HISTORY = ChatConfig.MAX_HISTORY
+SHOW_THINKING = ChatConfig.SHOW_THINKING
 
 
-# Load agent prompts
-helpful_sys_prompt = load_prompt("helpful")
+# Define agent
+factcheckeragent = agent_builder("factchecker")
 
 
-# Use inside your agent's reasoning loop
-messages = [
-    SystemMessage(content=helpful_sys_prompt),
-]
-
-
+# Main chat loop
 def main():
-    global messages
+    messages = []
 
     print("\n\n" + "-" * 50 + "\nAssistant\n" + "-" * 50, "\n")
     while True:
@@ -60,50 +29,44 @@ def main():
             break
 
         user_message = HumanMessage(content=user_input.strip())
-        messages.append(user_message)
+        messages.append(user_message)  # mutable
 
-        stream = client.chat.completions.create(
-            model=MODEL_NAME,
-            temperature=TEMPERATURE,
-            reasoning_effort=REASONING_EFFORT,
-            max_tokens=MAX_TOKENS,
-            messages=convert_to_openai_messages(messages),
-            stream=True,
-        )
+        response = factcheckeragent.run(messages)
 
-        print("\nAssistant: ", end="", flush=True)
-        full_reasoning = ""
-        full_response = ""
-        thinking_start = False
-        for chunk in stream:
-            if not chunk.choices:
-                continue
+        print(f"\nAssistant: {response}", end="", flush=True)
+        # full_reasoning = ""
+        # full_response = ""
+        # thinking_start = False
+        # for chunk in stream:
+        #     if not chunk.choices:
+        #         continue
 
-            delta = chunk.choices[0].delta
-            chunk_reasoning = None
-            if SHOW_THINKING:
-                chunk_reasoning = getattr(delta, "reasoning_content", None) or getattr(
-                    delta, "reasoning", None
-                )
+        #     delta = chunk.choices[0].delta
+        #     chunk_reasoning = None
+        #     if SHOW_THINKING:
+        #         chunk_reasoning = (
+        #             getattr(delta, "reasoning_content", None) or
+        #             getattr(delta, "reasoning", None)
+        #         )
 
-                # Reasoning output
-                if chunk_reasoning:
-                    if not thinking_start:
-                        print("[THINKING] [", end="", flush=True)
-                        thinking_start = True
-                    full_reasoning += chunk_reasoning
-                    print(f"{chunk_reasoning}", end="", flush=True)
+        #         # Reasoning output
+        #         if chunk_reasoning:
+        #             if not thinking_start:
+        #                 print("[THINKING] [", end="", flush=True)
+        #                 thinking_start = True
+        #             full_reasoning += chunk_reasoning
+        #             print(f"{chunk_reasoning}", end="", flush=True)
 
-            # Standard output chunks
-            if delta.content:
-                if thinking_start and not full_response:
-                    print("]\n\n", end="", flush=True)
-                full_response += delta.content
-                print(delta.content, end="", flush=True)
+        #     # Standard output chunks
+        #     if delta.content:
+        #         if thinking_start and not full_response:
+        #             print("]\n\n", end="", flush=True)
+        #         full_response += delta.content
+        #         print(delta.content, end="", flush=True)
 
         print("\n")
 
-        messages.append(AIMessage(full_response))
+        messages.append(AIMessage(response))
         messages = messages[-MAX_HISTORY:]
 
 
