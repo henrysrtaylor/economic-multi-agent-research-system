@@ -156,7 +156,10 @@ def get_data_economic_indicators_world_bank(
     """Retrieve World Bank indicator values over an inclusive year range.
 
     Get the country codes and indicator IDs first, using
-    get_country_codes_world_bank and get_name_economic_indicators_world_bank.
+        get_country_codes_world_bank and get_name_economic_indicators_world_bank.
+    
+    If you are comparing several years which are more than 5 years apart,
+        call this tool multiple times so you get exact figures.
 
     Args:
         economic_metric: One indicator ID or a list of IDs from

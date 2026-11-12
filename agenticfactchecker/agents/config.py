@@ -25,10 +25,10 @@ class FactCheckerConfig:
     API_KEY = os.getenv("LLM_API_KEY", None)
 
     # Agent parameters
-    TEMPERATURE = 0
+    TEMPERATURE = 0.1
     REASONING_EFFORT = "low"
-    MAX_TOKENS = 6000
-    MAX_TOOL_ROUNDS = 8
+    MAX_TOKENS = 4000
+    MAX_TOOL_ROUNDS = 6
 
     # Client parameters
     TIMEOUT = None
