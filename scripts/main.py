@@ -25,7 +25,7 @@ def main():
 
     print("\n\n" + "-" * 50 + "\nAssistant\n" + "-" * 50, "\n")
     while True:
-        user_input = input("User: ")
+        user_input = input("User:\n\t")
         if user_input in ("exit", "quit"):
             print("\n\n" + "-" * 50 + "\nSession Ending\n" + "-" * 50, "\n")
             break
@@ -35,7 +35,7 @@ def main():
 
         response = orchestratoragent.run(messages)
 
-        print(f"\nAssistant: {response}", end="", flush=True)
+        print(f"\nAssistant:\n\t{response}", end="", flush=True)
         # full_reasoning = ""
         # full_response = ""
         # thinking_start = False

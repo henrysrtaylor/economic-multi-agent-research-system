@@ -19,6 +19,8 @@ if TYPE_CHECKING:  # imported for type checkers only
 class BaseAgent:
     # Subclasses set this to the tools the agent is allowed to call.
     tools: list[BaseTool] = []
+    # Subclasses set this to True to print the agent's thinking and tool calls.
+    show_thinking: bool = False
 
     def __init__(
         self,
@@ -62,6 +64,14 @@ class BaseAgent:
         )
         return completion.choices[0]
 
+    def _show_step(self, reasoning: str, calls: list) -> None:
+        """Print the agent's thinking and the tools it is calling."""
+        name = type(self).__name__
+        if reasoning:
+            print(f"\n[{name} thinking] {reasoning}")
+        if calls:
+            print(f"[{name} calling] {', '.join(c.function.name for c in calls)}")
+
     def run(self, messages: list) -> str:
         """Run the agent loop until the model answers without tool calls or
         max_loop_model_calls model calls have been made.
@@ -70,12 +80,17 @@ class BaseAgent:
         for _ in range(self.max_loop_model_calls):
             choice = self._call_model(messages)
             reply = choice.message
+            calls = reply.tool_calls or []
+
+            if self.show_thinking:  # before any return, so the final step is shown
+                reasoning = getattr(reply, "reasoning_content", None) or getattr(
+                    reply, "reasoning", None
+                )
+                self._show_step(reasoning or "", calls)
 
             # if finish is due to token limits
             if choice.finish_reason == "length":
                 return "Response was cut off by the token limit."
-
-            calls = reply.tool_calls or []
 
             messages.append(
                 AIMessage(
