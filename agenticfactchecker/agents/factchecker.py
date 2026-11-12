@@ -33,7 +33,7 @@ class FactCheckerAgent(BaseAgent):
         temperature: float,
         reasoning_effort: str,
         max_tokens: int,
-        max_tool_rounds: int,
+        max_loop_model_calls: int,
     ):
         self.client = client
         self.model = model
@@ -41,7 +41,7 @@ class FactCheckerAgent(BaseAgent):
         self.temperature = temperature
         self.reasoning_effort = reasoning_effort
         self.max_tokens = max_tokens
-        self.max_tool_rounds = max_tool_rounds
+        self.max_loop_model_calls = max_loop_model_calls
 
         self.tools_by_name = tools_by_name
 
@@ -60,11 +60,11 @@ class FactCheckerAgent(BaseAgent):
         return completion.choices[0]
 
     def run(self, messages: list) -> str:
-        """Run agent loop for each tool call until content messages or
-        max_tool_rounds.
+        """Run the agent loop until the model answers without tool calls or
+        max_loop_model_calls model calls have been made.
         """
 
-        for _ in range(self.max_tool_rounds):
+        for _ in range(self.max_loop_model_calls):
             choice = self._call_model(messages)
             reply = choice.message
 
@@ -98,4 +98,4 @@ class FactCheckerAgent(BaseAgent):
                 result = run_tool_call(call, self.tools_by_name)
                 messages.append(ToolMessage(content=result, tool_call_id=call.id))
 
-        return "[Stopped]: tool-call limit reached."
+        return "[Stopped]: model-call limit reached."
