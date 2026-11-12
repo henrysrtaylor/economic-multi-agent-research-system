@@ -39,11 +39,12 @@ class BaseAgent:
         self.max_loop_model_calls = max_loop_model_calls
 
         # tool_schemas: sent to model so it knows which tools exist
-        # tools_by_name: lookup to find the python function when the model asks for a tool
+        # tools_by_name: lookup to find the python function when
+        # the model asks for a tool
         self.tool_schemas = [convert_to_openai_tool(t) for t in self.tools]
         self.tools_by_name = {t.name: t for t in self.tools}
 
-    def _call_model(self, messages: list) -> "Choice":
+    def _call_model(self, messages: list) -> Choice:
         """Call chat endpoint using client."""
         kwargs = {}
         if self.tool_schemas:  # some providers reject an empty tools list
