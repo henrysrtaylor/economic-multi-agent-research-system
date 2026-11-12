@@ -59,7 +59,7 @@ class OrchestratorConfig:
     # Client parameters
     TIMEOUT = None
     MAX_RETRIES = 1
-    
+
 
 AGENT_CONFIGS = {
     "datafinder": DataFinderConfig,
