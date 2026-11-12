@@ -5,6 +5,7 @@ To work on:
 - Explore orcestrator agent
 - Explore facts being split by orcestrator or specific agent
 - MCP
+- ONS
 - Explore making prompts better
 - Explore more capable models - Foundry?
 - Explore agents rewritting from their sub run flow before returning
