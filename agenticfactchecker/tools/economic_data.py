@@ -1,7 +1,82 @@
 import json
+from functools import lru_cache
 
 import requests
 from langchain_core.tools import tool
+
+LOOKUP_ERRORS = (requests.RequestException, ValueError, KeyError, TypeError)
+
+
+@lru_cache(maxsize=1)
+def _load_countries() -> tuple[tuple[str, str, str], ...]:
+    """Fetch every World Bank country once as (name, code, iso2) tuples.
+
+    Aggregates such as 'World' are excluded. Failures raise and are not cached,
+    so the next call retries.
+    """
+    countries_found = []
+    page = 1
+    while True:
+        response = requests.get(
+            "https://api.worldbank.org/v2/country",
+            params={"format": "json", "per_page": 400, "page": page},
+            timeout=30,
+        )
+        response.raise_for_status()
+        metadata, countries = response.json()
+
+        for country in countries:
+            if country["region"]["id"] == "NA":
+                continue
+            countries_found.append(
+                (country["name"], country["id"], country["iso2Code"])
+            )
+
+        if page >= int(metadata["pages"]):
+            break
+        page += 1
+    return tuple(countries_found)
+
+
+@lru_cache(maxsize=1)
+def _load_indicators() -> tuple[tuple[str, str, str], ...]:
+    """Fetch every World Bank indicator once as (id, name, description) tuples.
+
+    Failures raise and are not cached, so the next call retries.
+    """
+    indicators_found = []
+    page = 1
+    while True:
+        response = requests.get(
+            "https://api.worldbank.org/v2/source/2/indicator",
+            params={"format": "json", "per_page": 2000, "page": page},
+            timeout=30,
+        )
+        response.raise_for_status()
+        metadata, indicators = response.json()
+
+        for indicator in indicators:
+            indicators_found.append(
+                (
+                    indicator["id"],
+                    indicator["name"],
+                    indicator.get("sourceNote", ""),
+                )
+            )
+
+        if page >= int(metadata["pages"]):
+            break
+        page += 1
+    return tuple(indicators_found)
+
+
+def preload_world_bank_data() -> None:
+    """Fetch and cache the country and indicator lookups so the first query is fast."""
+    try:
+        _load_countries()
+        _load_indicators()
+    except LOOKUP_ERRORS:
+        pass  # Not cached on failure, so the tools retry on first use.
 
 
 @tool
@@ -27,37 +102,14 @@ def get_country_codes_world_bank(country_name: str | list[str]) -> str:
 
     matches = {query: {} for query in queries}
     exact_matches = {query: {} for query in queries}
-    page = 1
 
     try:
-        while True:
-            response = requests.get(
-                "https://api.worldbank.org/v2/country",
-                params={"format": "json", "per_page": 400, "page": page},
-                timeout=30,
-            )
-            response.raise_for_status()
-            metadata, countries = response.json()
-
-            for country in countries:
-                if country["region"]["id"] == "NA":
-                    continue
-
-                name = country["name"]
-                code = country["id"]
-                for query in queries:
-                    if query in (
-                        name.casefold(),
-                        code.casefold(),
-                        country["iso2Code"].casefold(),
-                    ):
-                        exact_matches[query][name] = code
-                    if query in name.casefold() or query == code.casefold():
-                        matches[query][name] = code
-
-            if page >= int(metadata["pages"]):
-                break
-            page += 1
+        for name, code, iso2_code in _load_countries():
+            for query in queries:
+                if query in (name.casefold(), code.casefold(), iso2_code.casefold()):
+                    exact_matches[query][name] = code
+                if query in name.casefold() or query == code.casefold():
+                    matches[query][name] = code
 
         resolved = {}
         for query in queries:
@@ -88,8 +140,8 @@ def get_name_economic_indicators_world_bank(metric_topic: str | list[str]) -> st
         description). At most 10 are shown. If total_matches is higher, a note says
         so; search again with a more specific topic.
     """
-    TRUNC_CHARACTERS = 200
-    MAX_MATCHES_RETURNED = 10
+    TRUNC_CHARACTERS = 300
+    MAX_MATCHES_RETURNED = 15
 
     topics = [metric_topic] if isinstance(metric_topic, str) else metric_topic
     queries = [topic.strip().casefold() for topic in topics]
@@ -97,30 +149,14 @@ def get_name_economic_indicators_world_bank(metric_topic: str | list[str]) -> st
         return "Please provide non-empty search topics."
 
     matches = {}
-    page = 1
 
     try:
-        while True:
-            response = requests.get(
-                "https://api.worldbank.org/v2/source/2/indicator",
-                params={"format": "json", "per_page": 2000, "page": page},
-                timeout=30,
-            )
-            response.raise_for_status()
-            metadata, indicators = response.json()
-
-            for indicator in indicators:
-                description = indicator.get("sourceNote", "")
-                searchable_text = f"{indicator['name']}".casefold()
-                if any(query in searchable_text for query in queries):
-                    matches[indicator["name"]] = {
-                        "id": indicator["id"],
-                        "description": description[:TRUNC_CHARACTERS],
-                    }
-
-            if page >= int(metadata["pages"]):
-                break
-            page += 1
+        for indicator_id, name, description in _load_indicators():
+            if any(query in name.casefold() for query in queries):
+                matches[name] = {
+                    "id": indicator_id,
+                    "description": description[:TRUNC_CHARACTERS],
+                }
 
         total_matches = len(matches)
         shown = dict(list(matches.items())[:MAX_MATCHES_RETURNED])
