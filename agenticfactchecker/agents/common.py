@@ -22,7 +22,7 @@ def agent_builder(agent_name: str) -> BaseAgent:
     TEMPERATURE = agent_config.TEMPERATURE
     REASONING_EFFORT = agent_config.REASONING_EFFORT
     MAX_TOKENS = agent_config.MAX_TOKENS
-    MAX_TOOL_ROUNDS = agent_config.MAX_TOOL_ROUNDS
+    MAX_LOOP_MODEL_CALLS = agent_config.MAX_LOOP_MODEL_CALLS
 
     # Load system prompt
     SYS_PROMPT = load_prompt(agent_name)
@@ -43,7 +43,7 @@ def agent_builder(agent_name: str) -> BaseAgent:
         temperature=TEMPERATURE,
         reasoning_effort=REASONING_EFFORT,
         max_tokens=MAX_TOKENS,
-        max_tool_rounds=MAX_TOOL_ROUNDS,
+        max_loop_model_calls=MAX_LOOP_MODEL_CALLS,
     )
 
     return agent

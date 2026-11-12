@@ -27,8 +27,8 @@ class FactCheckerConfig:
     # Agent parameters
     TEMPERATURE = 0.1
     REASONING_EFFORT = "low"
-    MAX_TOKENS = 4000
-    MAX_TOOL_ROUNDS = 6
+    MAX_TOKENS = 4000  # each time the LLM is called in the loop.
+    MAX_LOOP_MODEL_CALLS = 6  # model calls per run, including the final answer
 
     # Client parameters
     TIMEOUT = None
