@@ -7,6 +7,22 @@ from langchain_core.tools import tool
 LOOKUP_ERRORS = (requests.RequestException, ValueError, KeyError, TypeError)
 
 
+def _describe_error(exc: Exception) -> str:
+    """Explain a failed World Bank call so the caller can decide what to do next."""
+    if isinstance(exc, requests.Timeout):
+        return "the World Bank API timed out; it may be slow or unavailable"
+    if isinstance(exc, requests.ConnectionError):
+        return "could not connect to the World Bank API"
+    if isinstance(exc, requests.HTTPError):
+        status = exc.response.status_code if exc.response is not None else "unknown"
+        return f"the World Bank API returned HTTP {status}"
+    if isinstance(exc, ValueError):
+        return "the World Bank API returned a response that was not valid JSON"
+    if isinstance(exc, requests.RequestException):
+        return f"the request failed ({type(exc).__name__})"
+    return "the World Bank API returned data in an unexpected format"
+
+
 @lru_cache(maxsize=1)
 def _load_countries() -> tuple[tuple[str, str, str], ...]:
     """Fetch every World Bank country once as (name, code, iso2) tuples.
@@ -119,8 +135,11 @@ def get_country_codes_world_bank(country_name: str | list[str]) -> str:
 
         return json.dumps(resolved, indent=2)
 
-    except requests.RequestException, ValueError, KeyError, TypeError:
-        return f"[Tool Failure]: Could not retrieve country codes for '{country_name}'."
+    except LOOKUP_ERRORS as exc:
+        return (
+            f"[Tool Failure]: Could not retrieve country codes for '{country_name}': "
+            f"{_describe_error(exc)}."
+        )
 
 
 @tool
@@ -175,10 +194,10 @@ def get_name_economic_indicators_world_bank(metric_topic: str | list[str]) -> st
             )
         return json.dumps(result, indent=2)
 
-    except requests.RequestException, ValueError, KeyError, TypeError:
+    except LOOKUP_ERRORS as exc:
         return (
-            "[Tool Failure]: Could not find any economic indicators "
-            f"related to metric_topic {metric_topic}."
+            "[Tool Failure]: Could not search economic indicators for "
+            f"metric_topic {metric_topic}: {_describe_error(exc)}."
         )
 
 
@@ -253,12 +272,18 @@ def get_data_economic_indicators_world_bank(
                 payload = response.json()
                 if not isinstance(payload, list) or len(payload) != 2:
                     return (
-                        "[Tool Failure]: The World Bank returned "
-                        "an unexpected response."
+                        "[Tool Failure]: The World Bank returned an unexpected "
+                        f"response for indicator '{indicator_id}' and countries "
+                        f"{country_codes}. Check that the indicator ID came from "
+                        "get_name_economic_indicators_world_bank and the country "
+                        "codes from get_country_codes_world_bank; do not guess IDs."
                     )
                 metadata, records = payload
                 if records is not None and not isinstance(records, list):
-                    return "[Tool Failure]: The World Bank returned unexpected records."
+                    return (
+                        "[Tool Failure]: The World Bank returned records in an "
+                        f"unexpected format for '{indicator_id}'."
+                    )
                 results.extend(records or [])
                 source_urls.append(response.url)
                 if page >= int(metadata["pages"]):
@@ -268,5 +293,9 @@ def get_data_economic_indicators_world_bank(
         if not results:
             return "No data found for the requested indicators, countries, and years."
         return json.dumps({"data": results, "source_urls": source_urls}, indent=2)
-    except requests.RequestException, ValueError, KeyError, TypeError:
-        return "[Tool Failure]: Could not retrieve economic indicator data."
+    except LOOKUP_ERRORS as exc:
+        return (
+            "[Tool Failure]: Could not retrieve economic indicator data: "
+            f"{_describe_error(exc)}. If this was a timeout, retry once; if it "
+            "fails again, report the data as unavailable."
+        )
