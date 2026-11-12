@@ -24,7 +24,7 @@ tool_schemas = [convert_to_openai_tool(tool) for tool in agenticfactchecker_tool
 tools_by_name = {tool.name: tool for tool in agenticfactchecker_tools}
 
 
-class FactCheckerAgent(BaseAgent):
+class DataFinderAgent(BaseAgent):
     def __init__(
         self,
         client: OpenAI,

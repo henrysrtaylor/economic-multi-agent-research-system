@@ -5,19 +5,19 @@ from dataclasses import dataclass
 
 from dotenv import load_dotenv
 
-from agenticfactchecker.agents.factchecker import FactCheckerAgent
+from agenticfactchecker.agents.datafinder import DataFinderAgent
 
 load_dotenv()
 
 
 @dataclass(frozen=True)
-class FactCheckerConfig:
+class DataFinderConfig:
     """
     Parameters for factchecker agent.
     """
 
     # Agent class to build
-    AGENT_CLASS = FactCheckerAgent
+    AGENT_CLASS = DataFinderAgent
 
     # Model deployment
     BASE_URL = os.getenv("LLM_BASE_URL", None)
@@ -36,5 +36,5 @@ class FactCheckerConfig:
 
 
 AGENT_CONFIGS = {
-    "factchecker": FactCheckerConfig,
+    "datafinder": DataFinderConfig,
 }
