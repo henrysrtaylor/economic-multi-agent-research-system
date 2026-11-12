@@ -51,10 +51,10 @@ class OrchestratorConfig:
     API_KEY = os.getenv("LLM_API_KEY", None)
 
     # Agent parameters
-    TEMPERATURE = 0.4
+    TEMPERATURE = 0.2
     REASONING_EFFORT = "medium"
     MAX_TOKENS = 4000  # each time the LLM is called in the loop.
-    MAX_LOOP_MODEL_CALLS = 3  # model calls per run, including the final answer
+    MAX_LOOP_MODEL_CALLS = 10  # model calls per run, including the final answer
 
     # Client parameters
     TIMEOUT = None
