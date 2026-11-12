@@ -1,18 +1,103 @@
 from typing import TYPE_CHECKING
 
+from langchain_core.messages import (
+    AIMessage,
+    SystemMessage,
+    ToolMessage,
+    convert_to_openai_messages,
+)
+from langchain_core.tools import BaseTool
+from langchain_core.utils.function_calling import convert_to_openai_tool
+from openai import OpenAI
+
+from agenticfactchecker.tools.common import parse_tool_arguments, run_tool_call
 
 if TYPE_CHECKING:  # imported for type checkers only
     from openai.types.chat.chat_completion import Choice
 
 
 class BaseAgent:
-    def __init__(self):
-        pass
-    
-    def _call_model(self, messages: list) -> Choice:
+    # Subclasses set this to the tools the agent is allowed to call.
+    tools: list[BaseTool] = []
+
+    def __init__(
+        self,
+        client: OpenAI,
+        model: str,
+        system_prompt: str,
+        temperature: float,
+        reasoning_effort: str,
+        max_tokens: int,
+        max_loop_model_calls: int,
+    ):
+        self.client = client
+        self.model = model
+        self.system_prompt = system_prompt
+        self.temperature = temperature
+        self.reasoning_effort = reasoning_effort
+        self.max_tokens = max_tokens
+        self.max_loop_model_calls = max_loop_model_calls
+
+        # tool_schemas: sent to model so it knows which tools exist
+        # tools_by_name: lookup to find the python function when the model asks for a tool
+        self.tool_schemas = [convert_to_openai_tool(t) for t in self.tools]
+        self.tools_by_name = {t.name: t for t in self.tools}
+
+    def _call_model(self, messages: list) -> "Choice":
         """Call chat endpoint using client."""
-        raise NotImplementedError("Agent method has not yet been implemented.")
+        kwargs = {}
+        if self.tool_schemas:  # some providers reject an empty tools list
+            kwargs["tools"] = self.tool_schemas
+
+        completion = self.client.chat.completions.create(
+            model=self.model,
+            temperature=self.temperature,
+            reasoning_effort=self.reasoning_effort,
+            max_tokens=self.max_tokens,
+            messages=convert_to_openai_messages(
+                [SystemMessage(content=self.system_prompt), *messages]
+            ),
+            **kwargs,
+        )
+        return completion.choices[0]
 
     def run(self, messages: list) -> str:
-        """Run agent loop, enabling tool calls."""
-        raise NotImplementedError("Agent method has not yet been implemented.")
+        """Run the agent loop until the model answers without tool calls or
+        max_loop_model_calls model calls have been made.
+        """
+
+        for _ in range(self.max_loop_model_calls):
+            choice = self._call_model(messages)
+            reply = choice.message
+
+            # if finish is due to token limits
+            if choice.finish_reason == "length":
+                return "Response was cut off by the token limit."
+
+            calls = reply.tool_calls or []
+
+            messages.append(
+                AIMessage(
+                    content=reply.content or "",
+                    tool_calls=[
+                        {
+                            "name": call.function.name,
+                            "args": parse_tool_arguments(
+                                call.function.arguments, default={}
+                            ),
+                            "id": call.id,
+                            "type": "tool_call",
+                        }
+                        for call in calls
+                    ],
+                )
+            )
+
+            if not calls:
+                return reply.content or ""
+
+            for call in calls:
+                result = run_tool_call(call, self.tools_by_name)
+                messages.append(ToolMessage(content=result, tool_call_id=call.id))
+
+        return "[Stopped]: model-call limit reached."
