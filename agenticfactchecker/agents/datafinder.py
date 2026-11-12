@@ -10,7 +10,7 @@ from langchain_core.utils.function_calling import convert_to_openai_tool
 from openai import OpenAI
 
 from agenticfactchecker.agents.base import BaseAgent
-from agenticfactchecker.tools import agenticfactchecker_tools
+from agenticfactchecker.tools import factchecker_tools
 from agenticfactchecker.tools.common import parse_tool_arguments, run_tool_call
 
 if TYPE_CHECKING:  # imported for type checkers only
@@ -20,8 +20,8 @@ if TYPE_CHECKING:  # imported for type checkers only
 # Load tools in format that the OpenAI api expects
 # tool_schemas: sent to model so the model knows which tools exist
 # tools_by_name: lookup to find python function when model asks for a tool
-tool_schemas = [convert_to_openai_tool(tool) for tool in agenticfactchecker_tools]
-tools_by_name = {tool.name: tool for tool in agenticfactchecker_tools}
+tool_schemas = [convert_to_openai_tool(tool) for tool in factchecker_tools]
+tools_by_name = {tool.name: tool for tool in factchecker_tools}
 
 
 class DataFinderAgent(BaseAgent):
