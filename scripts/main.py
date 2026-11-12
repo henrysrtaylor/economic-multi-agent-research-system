@@ -14,7 +14,7 @@ SHOW_THINKING = ChatConfig.SHOW_THINKING
 
 
 # Define agent
-factcheckeragent = agent_builder("factchecker")
+datafinderagent = agent_builder("datafinder")
 
 
 # Main chat loop
@@ -31,7 +31,7 @@ def main():
         user_message = HumanMessage(content=user_input.strip())
         messages.append(user_message)  # mutable
 
-        response = factcheckeragent.run(messages)
+        response = datafinderagent.run(messages)
 
         print(f"\nAssistant: {response}", end="", flush=True)
         # full_reasoning = ""
