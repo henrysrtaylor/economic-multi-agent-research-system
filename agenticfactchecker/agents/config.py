@@ -26,7 +26,7 @@ class DataFinderConfig:
     API_KEY = os.getenv("LLM_API_KEY", None)
 
     # Agent parameters
-    TEMPERATURE = 0.1
+    TEMPERATURE = 0.2
     REASONING_EFFORT = "low"
     MAX_TOKENS = 5000  # each time the LLM is called in the loop.
     MAX_LOOP_MODEL_CALLS = 8  # model calls per run, including the final answer

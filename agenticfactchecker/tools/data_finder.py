@@ -7,9 +7,10 @@ from langchain_core.tools import tool
 def find_data(claim: str) -> str:
     """Find economic data relevant to ONE self-contained claim.
 
-    Put the country, indicator and time period in the claim, e.g.
-    "UK CPI inflation 2019-2021". Returns figures with units and source URLs,
-    or says that no data is available.
+    The claim may involve several countries or compare them, e.g.
+    "UK GDP vs Finland GDP in 1998" or "UK CPI inflation 2019-2021".
+    Put the countries, the measure and the time period in the claim. Returns
+    figures with units and source URLs, or says that no data is available.
     """
     # Imported here to avoid a circular import (agents -> tools -> agents).
     from agenticfactchecker.agents import agent_builder
