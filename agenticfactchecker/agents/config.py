@@ -31,6 +31,7 @@ class DataFinderConfig:
     REASONING_EFFORT = "low"
     MAX_TOKENS = 5000  # each time the LLM is called in the loop.
     MAX_LOOP_MODEL_CALLS = 8  # model calls per run, including the final answer
+    SHOW_THINKING = True  # print thinking and tool calls as the agent runs
 
     # Client parameters
     TIMEOUT = None
@@ -57,6 +58,7 @@ class OrchestratorConfig:
     REASONING_EFFORT = "medium"
     MAX_TOKENS = 5000  # each time the LLM is called in the loop.
     MAX_LOOP_MODEL_CALLS = 10  # model calls per run, including the final answer
+    SHOW_THINKING = True  # print thinking and tool calls as the agent runs
 
     # Client parameters
     TIMEOUT = None
