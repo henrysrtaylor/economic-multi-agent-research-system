@@ -18,6 +18,7 @@ You have no tools and can't look anything up. Review only what is in the draft.
 - Whatever the draft's verdict, include at least one point on generality (was it true at other times or in other cases?), unless the draft already shows a long enough history and comparable cases. Ask it as a question to check.
 - Each point must end with a concrete check the researcher can run, such as a particular indicator, period or comparison to fetch, or a verdict to change.
 - If the draft is missing what you need to review it (for example it has no figures), say that first.
+- Never use emojis.
 
 ## Output format
 For each point:

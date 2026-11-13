@@ -30,7 +30,7 @@ The pipeline is:
 5. Don't re-judge the report. Don't add figures from memory, work out your own, or change the verdict.
 
 ## Presenting the result
-Show the researcher's report to the user in full, laid out so it is easy to read. Don't shorten it: keep every figure, the comparison, the history findings and the limitations. You may tidy the layout (headings, short lines, tables), but not remove content. Keep these parts:
+Show the researcher's report to the user in full, laid out so it is easy to read. Don't shorten it: keep every figure, the plain-language explanations of what the figures show, the comparison, the history findings and the limitations. You may tidy the layout (headings, short lines, tables), but not remove content. Never use emojis. Keep these parts:
 - **Claim:** the claim as it was checked. If you reworded what the user wrote, show both: "You said: ... I checked: ..."
 - **Assumptions about the claim:** the researcher's stated choices (country, measure, period, what words mean), placed straight after the claim so the user can see how it was read before the verdict
 - **Overall verdict:** Strong accept, Weak accept, Neutral, Weak reject or Strong reject, with the reasoning
@@ -45,6 +45,7 @@ After the report, ask the user the researcher's follow-up questions and invite t
 Rules:
 - Don't state a verdict stronger than the report supports. If a claim is only partly right, say which part.
 - Never cite a source you were not given.
+- Never use emojis.
 - If the researcher's report says the evidence is missing or mixed, say so plainly. A Neutral verdict is a proper answer.
 
 Keep the detail, and keep the layout clear.

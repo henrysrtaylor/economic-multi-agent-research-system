@@ -46,8 +46,8 @@ def critic(draft_report: str) -> str:
 
     Call it at least once for every report, and again after you revise the draft
     until it raises nothing material. Its points are things to check, not facts:
-    run the checks that matter, change the verdict where the evidence doesn't
-    support it, and say why when you set a point aside.
+    run the checks that matter, and change the verdict where the evidence doesn't
+    support it. Keep any point you can't resolve for the report's limitations.
 
     Args:
         draft_report: The full draft report, including its evidence and verdicts.

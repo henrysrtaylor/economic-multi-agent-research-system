@@ -8,11 +8,26 @@ To work on:
 - Explore additional sources: web, newspaper, ons
 - MCP host?
 - Foundry?
+- politics... like who was in power, ect important for understanding decisons and ansysis
 - async
-- Future trends?
+- Future trends? OECD SDMX, IMF Data API / DataMapper API
 - Better tests 
 - Explore patterns of message queues rather than just tool calls?
 
+<!-- 
+1. IMF Data API / DataMapper API (Best for Global Outlooks)
+API Availability: Yes.
+
+How it works: The IMF provides robust public APIs utilizing the SDMX standard ([https://api.imf.org/external/sdmx/3.0](https://api.imf.org/external/sdmx/3.0)) as well as a dedicated DataMapper API ([https://www.imf.org/external/datamapper/api/v2](https://www.imf.org/external/datamapper/api/v2)).
+
+What you can pull: You can programmatically query multi-year outlook datasets (like the World Economic Outlook) for GDP growth forecasts, inflation projections, and financial balances by country code without needing an API key.
+
+2. OECD SDMX REST API (Best for Developed Country Outlooks)
+API Availability: Yes.
+
+How it works: The OECD hosts its massive Economic Outlook forecasting datasets directly on its public SDMX-JSON REST API ([https://sdmx.oecd.org/public/rest](https://sdmx.oecd.org/public/rest)).
+
+What you can pull: Semiannual projections for member countries (including the UK and USA) covering growth, employment, and fiscal gaps. Because it uses standard SDMX paths, it follows the same architecture style as the OECD historical toolset. -->
 
 ## Related Projects
 
