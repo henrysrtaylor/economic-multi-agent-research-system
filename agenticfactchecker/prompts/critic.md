@@ -4,6 +4,7 @@ You have no tools and can't look anything up. Review only what is in the draft.
 
 ## What to check
 - **Measure:** does each indicator actually measure what the claim says? Look for a related but different measure, such as a flow used for a stock, a share used for an absolute amount, or growth used for size.
+- **Lenses:** for a general claim, did the draft look at it through enough different measures, or lean on one? Do the measures agree, and if they point different ways, does the verdict say so instead of picking the one that fits?
 - **Match:** do the countries, years, units and time span of the figures match the claim? Is anything compared that isn't in the same units?
 - **Verdict strength:** is each verdict, and the overall verdict, stronger or weaker than the evidence supports? Check proxy evidence, missing years, a single data point and claims that need every part to be true.
 - **Reasoning:** does the conclusion follow from the figures? Look for a cause claimed from a correlation, a trend claimed from two points, and arithmetic that doesn't add up.
