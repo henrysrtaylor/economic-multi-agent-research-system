@@ -155,11 +155,11 @@
         "source": 2,
         "hint": "Foreign-born share of the population."
       },
-      "SM.POP.REFG": {
-        "name": "Refugee population by country or territory of asylum",
+      "SM.POP.RHCR.EA": {
+        "name": "Refugees under the mandate of the UNHCR by country or territory of asylum",
         "unit": "people",
-        "source": 57,
-        "hint": "Refugees hosted. Source 57 (archive): check how recent the data goes."
+        "source": 2,
+        "hint": "Refugees hosted at year end. Counts UNHCR-recognised refugees, not all migrants or asylum seekers."
       },
       "BX.TRF.PWKR.DT.GD.ZS": {
         "name": "Personal remittances, received (% of GDP)",
@@ -413,17 +413,17 @@
   "governance": {
     "description": "Corruption and rule of law: control of corruption scores and firm bribery incidence.",
     "indicators": {
-      "CC.EST": {
-        "name": "Control of Corruption: Estimate",
+      "GOV_WGI_CC.EST": {
+        "name": "Control of Corruption: Governance estimate",
         "unit": "score (-2.5 weakest to 2.5 strongest)",
-        "source": 57,
-        "hint": "-2.5 (weakest) to +2.5 (strongest). Perception-based. Source 57 (archive): check how recent the data goes."
+        "source": 3,
+        "hint": "-2.5 (weakest) to +2.5 (strongest). Perception-based, from surveys of firms, citizens and experts."
       },
-      "CC.PER.RNK": {
-        "name": "Control of Corruption: Percentile Rank",
-        "unit": "percentile rank (0-100, higher = less corruption)",
-        "source": 57,
-        "hint": "0-100 global rank (higher = less corruption). Perception-based. Source 57."
+      "GOV_WGI_CC.SC": {
+        "name": "Control of Corruption: Governance score",
+        "unit": "score (0-100, higher = less corruption)",
+        "source": 3,
+        "hint": "The same measure rescaled to 0-100 (higher = less corruption). Perception-based. Not a rank against other countries."
       },
       "IC.FRM.BRIB.ZS": {
         "name": "Bribery incidence (% of firms experiencing at least one bribe payment request)",
