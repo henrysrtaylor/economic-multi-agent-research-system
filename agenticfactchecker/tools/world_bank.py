@@ -22,7 +22,9 @@ TOPIC_DESCRIPTIONS = "\n".join(
 Topic = Literal[tuple(INDICATORS_BY_TOPIC)]
 
 
-def _as_list(value: str | list[str], transform: Callable[[str], str] = str) -> list[str]:
+def _as_list(
+    value: str | list[str], transform: Callable[[str], str] = str
+) -> list[str]:
     """Normalize tool inputs: strip whitespace, apply casing and remove duplicates."""
     values = [value] if isinstance(value, str) else value
     return list(dict.fromkeys(transform(item.strip()) for item in values))
@@ -60,9 +62,7 @@ def get_country_codes_world_bank(country_name: str | list[str]) -> str:
             if query in (name.casefold(), code.casefold(), iso2.casefold())
         }
         partial = {
-            name: code
-            for name, code, _ in countries
-            if query in name.casefold()
+            name: code for name, code, _ in countries if query in name.casefold()
         }
         resolved.update(exact or partial)
     if not resolved:
@@ -131,9 +131,11 @@ def get_indicator_data_world_bank(
 
     Returns:
         JSON with data (one record per country, indicator and year, oldest first,
-        each with its unit), no_figure_for (series and years with no value) and
-        source_urls (the requests made, for citing the source). Otherwise a message
-        if the arguments are invalid or no data is found.
+        each with its unit), no_figure_for (series and years with no value),
+        sources (per indicator: the World Bank dataset, the original data
+        provider, a methodology note and the dataset's last update date) and
+        source_urls (the requests made, for citing the source). Otherwise a
+        message if the arguments are invalid or no data is found.
     """
     if not 1000 <= year_start <= year_end <= 9999:
         return "Please provide four-digit years with year_start <= year_end."
@@ -158,7 +160,7 @@ def get_indicator_data_world_bank(
             "from get_country_codes_world_bank."
         )
 
-    rows, no_figure, source_urls = [], [], []
+    rows, no_figure, source_urls, sources = [], [], [], {}
     for code in requested:
         indicator = INDICATORS_BY_CODE[code]
         url = f"{API_URL}/country/{';'.join(countries)}/indicator/{code}"
@@ -206,11 +208,29 @@ def get_indicator_data_world_bank(
             for country, years in missing_years.items()
         ]
 
+        # Who produced the figures: the dataset is not the original data provider.
+        about = get(f"{API_URL}/indicator/{code}", {"format": "json"})
+        details = about.json()[1][0]
+        source_urls.append(about.url)
+        sources[code] = {
+            "dataset": details["source"]["value"],
+            "provider": "; ".join(
+                line.strip("; ") for line in details["sourceOrganization"].splitlines()
+            ),
+            "methodology": details["sourceNote"],
+            "dataset_last_updated": metadata.get("lastupdated"),
+        }
+
     if not rows and not no_figure:
         return "No data found for the requested indicators, countries, and years."
 
     rows.sort(key=lambda r: (r["country_code"], r["indicator"], r["year"]))
     return json.dumps(
-        {"data": rows, "no_figure_for": no_figure, "source_urls": source_urls},
+        {
+            "data": rows,
+            "no_figure_for": no_figure,
+            "sources": sources,
+            "source_urls": source_urls,
+        },
         indent=2,
     )

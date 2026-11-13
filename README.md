@@ -1,24 +1,24 @@
 # Agentic Fact Checker
 
+# political / economic focus?
+
 To work on:
 
-- MCP
-- ONS
-- Sensible suggestions/ Reviewer. Ie: did not have these indicators but had these similar ones. Use these to report. More dynamic, so it acts like a real system which adapts and finds related info.
-- Strong, weak accept reject.
-- Explore agents rewritting from their sub run flow before returning
-- Explore patterns of message queues
-- Explore how multi agent systems can work together: as a tool only?
-- Explore additional agents: web, newspaper
-- Add streaming
-- Explore showing logic tokens
+- evaluation setup
+- Explore additional sources: web, newspaper, ons
+- MCP host?
+- Foundry?
+- async
+- Better tests 
+- Explore patterns of message queues rather than just tool calls?
 
-## 🤝 Related Projects
+
+## Related Projects
 
 - [Secure Azure ML environment](https://github.com/henrysrtaylor/azure-secure-ml-env): Infrastructure for securely hosting ML workloads.
 - [Azure RAG workflow accelerator](https://github.com/henrysrtaylor/azure-rag-accelerator): Retrieval-augmented generation workflows with your data.
 
-## 📋 Core Components
+## Core Components
 
 - sample
 
@@ -50,11 +50,11 @@ In the [catalogue](agenticfactchecker/tools/utils/world_bank_indicators.json),
 `source` is a World Bank database ID (`2` means World Development Indicators),
 not the name of the original organisation that supplied a figure.
 
-## 📈 Future Roadmap
+## Future Roadmap
 
 - sample
 
-## 📂 Project Structure
+## Project Structure
 
 ```text
 py-project-starter/
@@ -74,7 +74,7 @@ py-project-starter/
 └── uv.lock                 # Locked dependency versions
 ```
 
-## 🚀 Getting Started
+## Getting Started
 
 ### Prerequisites
 
@@ -112,7 +112,7 @@ install the project dependencies:
 uv sync
 ```
 
-## 🛠️ Development
+## Development
 
 Run the configured checks with:
 
