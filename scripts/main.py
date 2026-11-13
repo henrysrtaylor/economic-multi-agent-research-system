@@ -1,5 +1,7 @@
 """For testing multi-agent system"""
 
+from datetime import datetime
+
 from langchain_core.messages import (
     AIMessage,
     HumanMessage,
@@ -7,6 +9,7 @@ from langchain_core.messages import (
 
 from agenticfactchecker.agents import agent_builder
 from agenticfactchecker.chat import ChatConfig
+from agenticfactchecker.tools import preload_world_bank_data
 
 # Chat parameters
 MAX_HISTORY = ChatConfig.MAX_HISTORY
@@ -14,16 +17,20 @@ SHOW_THINKING = ChatConfig.SHOW_THINKING
 
 
 # Define agent
-factcheckeragent = agent_builder("factchecker")
+current_datetime = datetime.today()
+current_month_year = f"{current_datetime.strftime('%B')} - {current_datetime.year}"
+
+orchestratoragent = agent_builder("orchestrator", current_month_year=current_month_year)
 
 
 # Main chat loop
 def main():
     messages = []
+    preload_world_bank_data()
 
     print("\n\n" + "-" * 50 + "\nAssistant\n" + "-" * 50, "\n")
     while True:
-        user_input = input("User: ")
+        user_input = input("User:\n\t")
         if user_input in ("exit", "quit"):
             print("\n\n" + "-" * 50 + "\nSession Ending\n" + "-" * 50, "\n")
             break
@@ -31,9 +38,9 @@ def main():
         user_message = HumanMessage(content=user_input.strip())
         messages.append(user_message)  # mutable
 
-        response = factcheckeragent.run(messages)
+        response = orchestratoragent.run(messages)
 
-        print(f"\nAssistant: {response}", end="", flush=True)
+        print(f"\nAssistant:\n\t{response}", end="", flush=True)
         # full_reasoning = ""
         # full_response = ""
         # thinking_start = False

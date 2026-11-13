@@ -1,0 +1,447 @@
+{
+  "macro_growth": {
+    "description": "Economic size, growth and inflation: GDP, GDP growth, GDP per capita, GNI, CPI and GDP-deflator inflation.",
+    "indicators": {
+      "NY.GDP.MKTP.CD": {
+        "name": "GDP (current US$)",
+        "unit": "current US$",
+        "source": 2,
+        "hint": "Nominal size of the economy. Not adjusted for inflation or exchange-rate moves."
+      },
+      "NY.GDP.MKTP.KD.ZG": {
+        "name": "GDP growth (annual %)",
+        "unit": "annual %",
+        "source": 2,
+        "hint": "Real (inflation-adjusted) year-over-year growth. Not the same as GDP in dollars."
+      },
+      "NY.GDP.PCAP.PP.CD": {
+        "name": "GDP per capita, PPP (current international $)",
+        "unit": "current international $",
+        "source": 2,
+        "hint": "Living standards adjusted for cost of living."
+      },
+      "NY.GNP.PCAP.CD": {
+        "name": "GNI per capita, Atlas method (current US$)",
+        "unit": "current US$",
+        "source": 2,
+        "hint": "Used by the World Bank to classify income tiers."
+      },
+      "FP.CPI.TOTL.ZG": {
+        "name": "Inflation, consumer prices (annual %)",
+        "unit": "annual %",
+        "source": 2,
+        "hint": "Headline CPI. This is the usual meaning of \"inflation\"."
+      },
+      "NY.GDP.DEFL.KD.ZG": {
+        "name": "Inflation, GDP deflator (annual %)",
+        "unit": "annual %",
+        "source": 2,
+        "hint": "Broader price change across all domestic output. Not what households pay."
+      }
+    }
+  },
+  "fiscal_monetary": {
+    "description": "Government finances and money: debt, deficit, government spending (including military and education), real interest rate, reserves, private credit, exchange rate.",
+    "indicators": {
+      "GC.DOD.TOTL.GD.ZS": {
+        "name": "Central government debt, total (% of GDP)",
+        "unit": "% of GDP",
+        "source": 2,
+        "hint": "Sovereign debt relative to output."
+      },
+      "FR.INR.RINR": {
+        "name": "Real interest rate (%)",
+        "unit": "%",
+        "source": 2,
+        "hint": "Lending rate adjusted for inflation. Not the central bank policy rate."
+      },
+      "FI.RES.TOTL.CD": {
+        "name": "Total reserves (includes gold, current US$)",
+        "unit": "current US$",
+        "source": 2,
+        "hint": "Central bank foreign-exchange buffer."
+      },
+      "FS.AST.PRVT.GD.ZS": {
+        "name": "Domestic credit to private sector (% of GDP)",
+        "unit": "% of GDP",
+        "source": 2,
+        "hint": "Proxy for financial sector depth."
+      },
+      "GC.NLD.TOTL.GD.ZS": {
+        "name": "Net lending (+) / net borrowing (-) (% of GDP)",
+        "unit": "% of GDP",
+        "source": 2,
+        "hint": "Government deficit or surplus. Closest to \"the deficit\"."
+      },
+      "GC.XPN.TOTL.GD.ZS": {
+        "name": "Expense (% of GDP)",
+        "unit": "% of GDP",
+        "source": 2,
+        "hint": "Total government spending relative to output."
+      },
+      "PA.NUS.FCRF": {
+        "name": "Official exchange rate (LCU per US$, period average)",
+        "unit": "LCU per US$",
+        "source": 2,
+        "hint": "Local currency units per dollar. A rising value means a weaker local currency."
+      },
+      "MS.MIL.XPND.GD.ZS": {
+        "name": "Military expenditure (% of GDP)",
+        "unit": "% of GDP",
+        "source": 2,
+        "hint": "Defence spending relative to output."
+      },
+      "SE.XPD.TOTL.GD.ZS": {
+        "name": "Government expenditure on education, total (% of GDP)",
+        "unit": "% of GDP",
+        "source": 2,
+        "hint": "Public education spending."
+      }
+    }
+  },
+  "tax_revenue": {
+    "description": "Tax burden and its structure: total tax, income tax, consumption tax, import duties, social contributions.",
+    "indicators": {
+      "GC.TAX.TOTL.GD.ZS": {
+        "name": "Tax revenue (% of GDP)",
+        "unit": "% of GDP",
+        "source": 2,
+        "hint": "Overall tax burden. Central government only for many countries."
+      },
+      "GC.TAX.YPKG.ZS": {
+        "name": "Taxes on income, profits and capital gains (% of total taxes)",
+        "unit": "% of total taxes",
+        "source": 2,
+        "hint": "Share of direct taxation."
+      },
+      "GC.TAX.GSRV.RV.ZS": {
+        "name": "Taxes on goods and services (% of revenue)",
+        "unit": "% of revenue",
+        "source": 2,
+        "hint": "Share of VAT, sales and excise taxes."
+      },
+      "GC.TAX.IMPT.ZS": {
+        "name": "Customs and other import duties (% of tax revenue)",
+        "unit": "% of tax revenue",
+        "source": 2,
+        "hint": "Reliance on tariffs and border taxes."
+      },
+      "GC.REV.SOCL.ZS": {
+        "name": "Social contributions (% of revenue)",
+        "unit": "% of revenue",
+        "source": 2,
+        "hint": "Payroll and social security contributions."
+      }
+    }
+  },
+  "migration": {
+    "description": "Immigration and displacement: net migration, migrant stock, refugees, remittances.",
+    "indicators": {
+      "SM.POP.NETM": {
+        "name": "Net migration",
+        "unit": "people",
+        "source": 2,
+        "hint": "Immigrants minus emigrants over a period (positive = net inflow). Not a count of arrivals. Reported in 5-year periods."
+      },
+      "SM.POP.TOTL": {
+        "name": "International migrant stock, total",
+        "unit": "people",
+        "source": 2,
+        "hint": "Foreign-born residents. Cumulative, moves slowly. Reported every 5 years."
+      },
+      "SM.POP.TOTL.ZS": {
+        "name": "International migrant stock (% of population)",
+        "unit": "% of population",
+        "source": 2,
+        "hint": "Foreign-born share of the population."
+      },
+      "SM.POP.REFG": {
+        "name": "Refugee population by country or territory of asylum",
+        "unit": "people",
+        "source": 57,
+        "hint": "Refugees hosted. Source 57 (archive): check how recent the data goes."
+      },
+      "BX.TRF.PWKR.DT.GD.ZS": {
+        "name": "Personal remittances, received (% of GDP)",
+        "unit": "% of GDP",
+        "source": 2,
+        "hint": "Money sent home by workers abroad. Measures money flows, not people."
+      }
+    }
+  },
+  "trade_external": {
+    "description": "Trade and capital flows: exports, imports, trade balance, current account, tariffs, foreign investment.",
+    "indicators": {
+      "BN.CAB.XOKA.GD.ZS": {
+        "name": "Current account balance (% of GDP)",
+        "unit": "% of GDP",
+        "source": 2,
+        "hint": "Net lender (surplus) or net borrower (deficit)."
+      },
+      "NE.EXP.GNFS.ZS": {
+        "name": "Exports of goods and services (% of GDP)",
+        "unit": "% of GDP",
+        "source": 2,
+        "hint": "Export dependency."
+      },
+      "BX.KLT.DINV.WD.GD.ZS": {
+        "name": "Foreign direct investment, net inflows (% of GDP)",
+        "unit": "% of GDP",
+        "source": 2,
+        "hint": "Long-term foreign investment into the country."
+      },
+      "NE.IMP.GNFS.ZS": {
+        "name": "Imports of goods and services (% of GDP)",
+        "unit": "% of GDP",
+        "source": 2,
+        "hint": "Pair with exports to describe the trade balance."
+      },
+      "NE.TRD.GNFS.ZS": {
+        "name": "Trade (% of GDP)",
+        "unit": "% of GDP",
+        "source": 2,
+        "hint": "Exports plus imports. Overall trade openness."
+      },
+      "BN.GSR.GNFS.CD": {
+        "name": "Net trade in goods and services (BoP, current US$)",
+        "unit": "BoP, current US$",
+        "source": 2,
+        "hint": "Exports minus imports in dollars. Positive = trade surplus. Best for \"trade deficit\" claims."
+      },
+      "TM.TAX.MRCH.WM.AR.ZS": {
+        "name": "Tariff rate, applied, weighted mean, all products (%)",
+        "unit": "%",
+        "source": 2,
+        "hint": "Average import tariff. Years are patchy."
+      },
+      "TX.VAL.TECH.MF.ZS": {
+        "name": "High-technology exports (% of manufactured exports)",
+        "unit": "% of manufactured exports",
+        "source": 2,
+        "hint": "Share of manufactured exports that are high-tech."
+      }
+    }
+  },
+  "labor_income": {
+    "description": "Jobs, income, poverty and inequality: unemployment, employment, labor force, Gini, income shares, poverty rates.",
+    "indicators": {
+      "SL.UEM.TOTL.ZS": {
+        "name": "Unemployment, total (% of total labor force)",
+        "unit": "% of total labor force",
+        "source": 2,
+        "hint": "Modeled ILO estimate. Can differ from national statistics (e.g. ONS)."
+      },
+      "SI.POV.GINI": {
+        "name": "Gini index",
+        "unit": "index (0 = equal, 100 = maximum inequality)",
+        "source": 2,
+        "hint": "Income/consumption inequality (0 = equal, 100 = maximum). Survey-based, so many gaps."
+      },
+      "SI.POV.DDAY": {
+        "name": "Poverty headcount ratio at $3.00 a day (2021 PPP) (% of population)",
+        "unit": "% of population",
+        "source": 2,
+        "hint": "Extreme poverty line. Survey-based, sparse for rich countries."
+      },
+      "SL.TLF.CACT.ZS": {
+        "name": "Labor force participation rate, total (% of total population ages 15+)",
+        "unit": "% of total population ages 15+",
+        "source": 2,
+        "hint": "Share of working-age people in the labor force."
+      },
+      "SL.EMP.TOTL.SP.ZS": {
+        "name": "Employment to population ratio, 15+, total (%) (modeled ILO estimate)",
+        "unit": "%",
+        "source": 2,
+        "hint": "Share of working-age people who are in work. Better than unemployment for \"more people working\" claims."
+      },
+      "SL.UEM.1524.ZS": {
+        "name": "Unemployment, youth total (% of total labor force ages 15-24)",
+        "unit": "% of total labor force ages 15-24",
+        "source": 2,
+        "hint": "Youth unemployment rate (modeled ILO estimate)."
+      },
+      "NY.GDP.PCAP.CD": {
+        "name": "GDP per capita (current US$)",
+        "unit": "current US$",
+        "source": 2,
+        "hint": "Average output per person in nominal dollars. \"Income\" in the broad sense, not wages."
+      },
+      "NY.GDP.PCAP.KD.ZG": {
+        "name": "GDP per capita growth (annual %)",
+        "unit": "annual %",
+        "source": 2,
+        "hint": "Real growth per person. Use for \"people are better off\" claims."
+      },
+      "NY.GNP.PCAP.PP.CD": {
+        "name": "GNI per capita, PPP (current international $)",
+        "unit": "current international $",
+        "source": 2,
+        "hint": "Income per person adjusted for cost of living."
+      },
+      "SI.DST.10TH.10": {
+        "name": "Income share held by highest 10%",
+        "unit": "% of income",
+        "source": 2,
+        "hint": "Share of income going to the top decile. Survey-based."
+      },
+      "SI.DST.FRST.20": {
+        "name": "Income share held by lowest 20%",
+        "unit": "% of income",
+        "source": 2,
+        "hint": "Share of income going to the bottom quintile. Survey-based."
+      },
+      "SI.POV.NAHC": {
+        "name": "Poverty headcount ratio at national poverty lines (% of population)",
+        "unit": "% of population",
+        "source": 2,
+        "hint": "Uses each country's own poverty line, so not comparable across countries."
+      }
+    }
+  },
+  "demographics": {
+    "description": "Population and infrastructure: population, age structure, life expectancy, urbanisation, internet, electricity.",
+    "indicators": {
+      "SP.POP.TOTL": {
+        "name": "Population, total",
+        "unit": "people",
+        "source": 2,
+        "hint": "Baseline for per-capita figures."
+      },
+      "SP.POP.DPND": {
+        "name": "Age dependency ratio (% of working-age population)",
+        "unit": "% of working-age population",
+        "source": 2,
+        "hint": "Dependents (under 15 and over 64) per working-age person."
+      },
+      "SP.DYN.LE00.IN": {
+        "name": "Life expectancy at birth, total (years)",
+        "unit": "years",
+        "source": 2,
+        "hint": "Summary of health and living conditions."
+      },
+      "IT.NET.USER.ZS": {
+        "name": "Individuals using the Internet (% of population)",
+        "unit": "% of population",
+        "source": 2,
+        "hint": "Connectivity benchmark."
+      },
+      "EG.ELC.ACCS.ZS": {
+        "name": "Access to electricity (% of population)",
+        "unit": "% of population",
+        "source": 2,
+        "hint": "Basic infrastructure. Near 100% for rich countries."
+      },
+      "SP.URB.TOTL.IN.ZS": {
+        "name": "Urban population (% of total population)",
+        "unit": "% of total population",
+        "source": 2,
+        "hint": "Share living in cities."
+      },
+      "SP.URB.GROW": {
+        "name": "Urban population growth (annual %)",
+        "unit": "annual %",
+        "source": 2,
+        "hint": "Pace of urbanisation."
+      }
+    }
+  },
+  "housing": {
+    "description": "Housing quality. Very limited: only slum population is available.",
+    "indicators": {
+      "EN.POP.SLUM.UR.ZS": {
+        "name": "Population living in slums (% of urban population)",
+        "unit": "% of urban population",
+        "source": 2,
+        "hint": "The only housing-quality measure in WDI. Mostly relevant to developing countries."
+      }
+    }
+  },
+  "health": {
+    "description": "Health spending, capacity and outcomes: spending, doctors, hospital beds, child and infant mortality.",
+    "indicators": {
+      "SH.XPD.CHEX.GD.ZS": {
+        "name": "Current health expenditure (% of GDP)",
+        "unit": "% of GDP",
+        "source": 2,
+        "hint": "Total health spending (public and private) relative to output."
+      },
+      "SH.XPD.CHEX.PC.CD": {
+        "name": "Current health expenditure per capita (current US$)",
+        "unit": "current US$",
+        "source": 2,
+        "hint": "Health spending per person."
+      },
+      "SH.XPD.GHED.GD.ZS": {
+        "name": "Domestic general government health expenditure (% of GDP)",
+        "unit": "% of GDP",
+        "source": 2,
+        "hint": "Public spending only. Use for \"government spending on health\"."
+      },
+      "SH.XPD.OOPC.CH.ZS": {
+        "name": "Out-of-pocket expenditure (% of current health expenditure)",
+        "unit": "% of current health expenditure",
+        "source": 2,
+        "hint": "Share paid directly by patients."
+      },
+      "SH.MED.PHYS.ZS": {
+        "name": "Physicians (per 1,000 people)",
+        "unit": "per 1,000 people",
+        "source": 2,
+        "hint": "Doctors per 1,000. Years vary by country."
+      },
+      "SH.MED.BEDS.ZS": {
+        "name": "Hospital beds (per 1,000 people)",
+        "unit": "per 1,000 people",
+        "source": 2,
+        "hint": "Capacity measure. Years vary by country."
+      },
+      "SH.DYN.MORT": {
+        "name": "Mortality rate, under-5 (per 1,000 live births)",
+        "unit": "per 1,000 live births",
+        "source": 2,
+        "hint": "Child mortality."
+      },
+      "SP.DYN.IMRT.IN": {
+        "name": "Mortality rate, infant (per 1,000 live births)",
+        "unit": "per 1,000 live births",
+        "source": 2,
+        "hint": "Infant mortality."
+      }
+    }
+  },
+  "governance": {
+    "description": "Corruption and rule of law: control of corruption scores and firm bribery incidence.",
+    "indicators": {
+      "CC.EST": {
+        "name": "Control of Corruption: Estimate",
+        "unit": "score (-2.5 weakest to 2.5 strongest)",
+        "source": 57,
+        "hint": "-2.5 (weakest) to +2.5 (strongest). Perception-based. Source 57 (archive): check how recent the data goes."
+      },
+      "CC.PER.RNK": {
+        "name": "Control of Corruption: Percentile Rank",
+        "unit": "percentile rank (0-100, higher = less corruption)",
+        "source": 57,
+        "hint": "0-100 global rank (higher = less corruption). Perception-based. Source 57."
+      },
+      "IC.FRM.BRIB.ZS": {
+        "name": "Bribery incidence (% of firms experiencing at least one bribe payment request)",
+        "unit": "% of firms experiencing at least one bribe payment request",
+        "source": 2,
+        "hint": "Firm survey. Survey years differ by country, so very patchy."
+      }
+    }
+  },
+  "environment": {
+    "description": "Environmental measures: per-person CO2 emissions.",
+    "indicators": {
+      "EN.GHG.CO2.PC.CE.AR5": {
+        "name": "Carbon dioxide (CO2) emissions excluding LULUCF per capita (t CO2e/capita)",
+        "unit": "t CO2e/capita",
+        "source": 2,
+        "hint": "Per-person CO2 emissions."
+      }
+    }
+  }
+}
