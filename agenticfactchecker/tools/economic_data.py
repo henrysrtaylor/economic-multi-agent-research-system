@@ -228,7 +228,7 @@ def get_data_economic_indicators_world_bank(
 
     If you are comparing several years which are more than 5 years apart,
     call this tool multiple times so you get exact figures.
-    
+
     All Args are required.
 
     Args:
