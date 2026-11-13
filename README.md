@@ -9,6 +9,7 @@ To work on:
 - MCP host?
 - Foundry?
 - politics... like who was in power, ect important for understanding decisons and ansysis
+- major wvents? like brexit? webs earch api?
 - async
 - Future trends? OECD SDMX, IMF Data API / DataMapper API
 - Better tests 
