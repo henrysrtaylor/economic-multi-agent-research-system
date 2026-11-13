@@ -5,20 +5,20 @@ from dataclasses import dataclass
 
 from dotenv import load_dotenv
 
-from agenticfactchecker.agents.datafinder import DataFinderAgent
 from agenticfactchecker.agents.orchestrator import OrchestratorAgent
+from agenticfactchecker.agents.world_bank import WorldBankAgent
 
 load_dotenv()
 
 
 @dataclass(frozen=True)
-class DataFinderConfig:
+class WorldBankConfig:
     """
     Parameters for factchecker agent.
     """
 
     # Agent class to build
-    AGENT_CLASS = DataFinderAgent
+    AGENT_CLASS = WorldBankAgent
 
     # Model deployment
     BASE_URL = os.getenv("LLM_BASE_URL", None)
@@ -66,6 +66,6 @@ class OrchestratorConfig:
 
 
 AGENT_CONFIGS = {
-    "datafinder": DataFinderConfig,
+    "world_bank": WorldBankConfig,
     "orchestrator": OrchestratorConfig,
 }
