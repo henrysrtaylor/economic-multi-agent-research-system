@@ -24,6 +24,7 @@ class DataFinderConfig:
     BASE_URL = os.getenv("LLM_BASE_URL", None)
     MODEL_NAME = os.getenv("LLM_MODEL", None)
     API_KEY = os.getenv("LLM_API_KEY", None)
+    MODEL_HOST = os.getenv("MODEL_HOST", "local").strip().lower()
 
     # Agent parameters
     TEMPERATURE = 0.2
@@ -49,6 +50,7 @@ class OrchestratorConfig:
     BASE_URL = os.getenv("LLM_BASE_URL", None)
     MODEL_NAME = os.getenv("LLM_MODEL", None)
     API_KEY = os.getenv("LLM_API_KEY", None)
+    MODEL_HOST = os.getenv("MODEL_HOST", "local").strip().lower()
 
     # Agent parameters
     TEMPERATURE = 0.2
