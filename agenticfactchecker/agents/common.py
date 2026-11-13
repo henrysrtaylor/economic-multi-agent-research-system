@@ -7,8 +7,8 @@ from agenticfactchecker.agents.config import AGENT_CONFIGS
 from agenticfactchecker.prompts.common import load_prompt
 
 
-def agent_builder(agent_name: str) -> BaseAgent:
-    "Builds agents."
+def agent_builder(agent_name: str, **prompt_params: str) -> BaseAgent:
+    "Builds agents. prompt_params fill the $placeholders in the agent's prompt."
 
     # load config
     agent_config = AGENT_CONFIGS[agent_name]
@@ -25,7 +25,7 @@ def agent_builder(agent_name: str) -> BaseAgent:
     MAX_LOOP_MODEL_CALLS = agent_config.MAX_LOOP_MODEL_CALLS
 
     # Load system prompt
-    SYS_PROMPT = load_prompt(agent_name)
+    SYS_PROMPT = load_prompt(agent_name, **prompt_params)
 
     # Initialize model
     client = OpenAI(
