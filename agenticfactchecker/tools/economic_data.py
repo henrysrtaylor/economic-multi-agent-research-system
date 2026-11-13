@@ -23,6 +23,18 @@ def _describe_error(exc: Exception) -> str:
     return "the World Bank API returned data in an unexpected format"
 
 
+def _rank(name: str, queries: list[str]) -> tuple[int, int]:
+    """Sort key: exact match, then starts-with, then the rest; shorter names first."""
+    name = name.casefold()
+    if name in queries:
+        group = 0
+    elif any(name.startswith(query) for query in queries):
+        group = 1
+    else:
+        group = 2
+    return (group, len(name))  # group decides first; length only breaks ties
+
+
 @lru_cache(maxsize=1)
 def _load_countries() -> tuple[tuple[str, str, str], ...]:
     """Fetch every World Bank country once as (name, code, iso2) tuples.
@@ -159,8 +171,8 @@ def get_name_economic_indicators_world_bank(metric_topic: str | list[str]) -> st
         description). At most 10 are shown. If total_matches is higher, a note says
         so; search again with a more specific topic.
     """
-    TRUNC_CHARACTERS = 300
-    MAX_MATCHES_RETURNED = 15
+    TRUNC_CHARACTERS = 200
+    MAX_MATCHES_RETURNED = 6
 
     topics = [metric_topic] if isinstance(metric_topic, str) else metric_topic
     queries = [topic.strip().casefold() for topic in topics]
@@ -178,7 +190,8 @@ def get_name_economic_indicators_world_bank(metric_topic: str | list[str]) -> st
                 }
 
         total_matches = len(matches)
-        shown = dict(list(matches.items())[:MAX_MATCHES_RETURNED])
+        ranked = sorted(matches.items(), key=lambda item: _rank(item[0], queries))
+        shown = dict(ranked[:MAX_MATCHES_RETURNED])
 
         if total_matches == 0:
             return (
@@ -215,6 +228,8 @@ def get_data_economic_indicators_world_bank(
 
     If you are comparing several years which are more than 5 years apart,
     call this tool multiple times so you get exact figures.
+    
+    All Args are required.
 
     Args:
         economic_metric: One indicator ID or a list of IDs from
