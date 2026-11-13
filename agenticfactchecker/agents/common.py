@@ -26,8 +26,7 @@ def _build_client(agent_config) -> OpenAI:
 
         # Keyless auth: the client fetches and refreshes Entra ID tokens itself.
         api_key = get_bearer_token_provider(
-            DefaultAzureCredential(),
-            "https://ai.azure.com/.default"
+            DefaultAzureCredential(), "https://ai.azure.com/.default"
         )
     elif host == "local":
         api_key = agent_config.API_KEY
@@ -48,7 +47,6 @@ def agent_builder(agent_name: str, **prompt_params: str) -> BaseAgent:
     # load config
     agent_config = AGENT_CONFIGS[agent_name]
 
-    BASE_URL = agent_config.BASE_URL
     MODEL_NAME = agent_config.MODEL_NAME
 
     TEMPERATURE = agent_config.TEMPERATURE
