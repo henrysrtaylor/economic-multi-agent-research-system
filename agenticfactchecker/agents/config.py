@@ -10,7 +10,6 @@ from agenticfactchecker.agents.orchestrator import OrchestratorAgent
 from agenticfactchecker.agents.researcher import ResearcherAgent
 from agenticfactchecker.agents.world_bank import WorldBankAgent
 
-
 load_dotenv()
 
 
@@ -32,7 +31,7 @@ class OrchestratorConfig:
     # Agent parameters
     TEMPERATURE = 0.5
     REASONING_EFFORT = "low"
-    MAX_TOKENS = 3000  # each time the LLM is called in the loop.
+    MAX_TOKENS = 10000  # each time the LLM is called in the loop.
     MAX_LOOP_MODEL_CALLS = 8  # model calls per run, including the final answer
     SHOW_THINKING = True  # print thinking and tool calls as the agent runs
 
@@ -59,15 +58,15 @@ class ResearcherConfig:
     # Agent parameters
     TEMPERATURE = 0.3
     REASONING_EFFORT = "high"
-    MAX_TOKENS = 4000  # each time the LLM is called in the loop.
+    MAX_TOKENS = 16000  # each time the LLM is called in the loop.
     MAX_LOOP_MODEL_CALLS = 20  # model calls per run, including the final answer
     SHOW_THINKING = True  # print thinking and tool calls as the agent runs
 
     # Client parameters
     TIMEOUT = None
     MAX_RETRIES = 1
-    
-    
+
+
 @dataclass(frozen=True)
 class WorldBankConfig:
     """
