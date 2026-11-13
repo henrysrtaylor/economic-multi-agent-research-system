@@ -9,7 +9,6 @@ from langchain_core.messages import (
 
 from agenticfactchecker.agents import agent_builder
 from agenticfactchecker.chat import ChatConfig
-from agenticfactchecker.tools import preload_world_bank_data
 
 # Chat parameters
 MAX_HISTORY = ChatConfig.MAX_HISTORY
@@ -26,7 +25,6 @@ orchestratoragent = agent_builder("orchestrator", current_month_year=current_mon
 # Main chat loop
 def main():
     messages = []
-    preload_world_bank_data()
 
     print("\n\n" + "-" * 50 + "\nAssistant\n" + "-" * 50, "\n")
     while True:

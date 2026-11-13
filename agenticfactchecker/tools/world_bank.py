@@ -1,23 +1,31 @@
+"""Three tools: choose indicators, resolve countries, then fetch their values."""
+
 import json
+from collections.abc import Callable
+from pathlib import Path
 from typing import Literal
 
 from langchain_core.tools import tool
 
-from agenticfactchecker.tools.utils.world_bank import (
-    LOOKUP_ERRORS,
-    UnexpectedResponse,
-    as_list,
-    describe_error,
-    fetch_series,
-    get_indicator,
-    load_countries,
-    load_indicators,
-    match_countries,
-    topic_descriptions,
-)
+from agenticfactchecker.tools.utils.world_bank import API_URL, get, load_countries
 
-# One of the topic names in world_bank_indicators.json; shown to the model as an enum.
-Topic = Literal[tuple(topic_descriptions())]
+DATA_FILE = Path(__file__).parent / "utils" / "world_bank_indicators.json"
+INDICATORS_BY_TOPIC = json.loads(DATA_FILE.read_text(encoding="utf-8"))
+INDICATORS_BY_CODE = {
+    code: entry
+    for topic in INDICATORS_BY_TOPIC.values()
+    for code, entry in topic["indicators"].items()
+}
+TOPIC_DESCRIPTIONS = "\n".join(
+    f"- {name}: {topic['description']}" for name, topic in INDICATORS_BY_TOPIC.items()
+)
+Topic = Literal[tuple(INDICATORS_BY_TOPIC)]
+
+
+def _as_list(value: str | list[str], transform: Callable[[str], str] = str) -> list[str]:
+    """Normalize tool inputs: strip whitespace, apply casing and remove duplicates."""
+    values = [value] if isinstance(value, str) else value
+    return list(dict.fromkeys(transform(item.strip()) for item in values))
 
 
 @tool
@@ -39,36 +47,37 @@ def get_country_codes_world_bank(country_name: str | list[str]) -> str:
         JSON mapping each matching country name to its three-letter code, or a
         message if nothing matches. Aggregates such as 'World' are excluded.
     """
-    queries = as_list(country_name, str.casefold)
+    queries = _as_list(country_name, str.casefold)
     if not queries or not all(queries):
         return "Please provide non-empty country names or codes."
 
-    try:
-        countries = load_countries()
-        resolved = {}
-        for query in queries:
-            resolved.update(match_countries(query, countries))
-        if not resolved:
-            return f"There are no countries matching '{country_name}'."
+    countries = load_countries()
+    resolved = {}
+    for query in queries:
+        exact = {
+            name: code
+            for name, code, iso2 in countries
+            if query in (name.casefold(), code.casefold(), iso2.casefold())
+        }
+        partial = {
+            name: code
+            for name, code, _ in countries
+            if query in name.casefold()
+        }
+        resolved.update(exact or partial)
+    if not resolved:
+        return f"There are no countries matching '{country_name}'."
 
-        return json.dumps(resolved, indent=2)
-
-    except LOOKUP_ERRORS as exc:
-        return (
-            f"[Tool Failure]: Could not retrieve country codes for '{country_name}': "
-            f"{describe_error(exc)}."
-        )
+    return json.dumps(resolved, indent=2)
 
 
-def _list_indicators_description() -> str:
-    """Build the tool description, so the model sees every topic and what it holds."""
-    topics = "\n".join(f"- {t}: {d}" for t, d in topic_descriptions().items())
-    return (
+@tool(
+    description=(
         "List the World Bank indicators available for one or more topics. "
         "Only indicators listed here can be fetched with "
         "get_indicator_data_world_bank, so call this to see which fit the claim. "
         "Pass several topics when the claim spans more than one.\n\n"
-        f"Topics:\n{topics}\n\n"
+        f"Topics:\n{TOPIC_DESCRIPTIONS}\n\n"
         "Args:\n"
         "    topics: One topic or a list, for example "
         "['migration', 'labor_income'].\n\n"
@@ -76,14 +85,14 @@ def _list_indicators_description() -> str:
         "    JSON mapping each topic to its indicators. Each has a code, name, "
         "unit and a hint on what it does and does not measure."
     )
-
-
-@tool(description=_list_indicators_description())
+)
 def list_indicators_world_bank(topics: Topic | list[Topic]) -> str:
-    requested = as_list(topics)
-    catalogue = load_indicators()
+    requested = _as_list(topics)
     if not requested:
-        return f"Please provide at least one topic. Valid topics: {list(catalogue)}."
+        return (
+            "Please provide at least one topic. "
+            f"Valid topics: {list(INDICATORS_BY_TOPIC)}."
+        )
     result = {
         topic: [
             {
@@ -92,7 +101,7 @@ def list_indicators_world_bank(topics: Topic | list[Topic]) -> str:
                 "unit": entry["unit"],
                 "hint": entry["hint"],
             }
-            for code, entry in catalogue[topic]["indicators"].items()
+            for code, entry in INDICATORS_BY_TOPIC[topic]["indicators"].items()
         ]
         for topic in requested
     }
@@ -129,19 +138,18 @@ def get_indicator_data_world_bank(
     if not 1000 <= year_start <= year_end <= 9999:
         return "Please provide four-digit years with year_start <= year_end."
 
-    requested = as_list(indicator_codes)
+    requested = _as_list(indicator_codes)
     if not requested or not all(requested):
         return "Please provide non-empty indicator codes."
 
-    entries = {code: get_indicator(code) for code in requested}
-    unknown = [code for code, entry in entries.items() if entry is None]
+    unknown = [code for code in requested if code not in INDICATORS_BY_CODE]
     if unknown:
         return (
             f"[Tool Failure]: {unknown} are not in the available indicator list. "
             "Use only codes returned by list_indicators_world_bank; do not guess."
         )
 
-    countries = as_list(country_codes, str.upper)
+    countries = _as_list(country_codes, str.upper)
     if not countries or any(
         len(code) != 3 or not code.isascii() or not code.isalpha() for code in countries
     ):
@@ -151,28 +159,52 @@ def get_indicator_data_world_bank(
         )
 
     rows, no_figure, source_urls = [], [], []
-    try:
-        for code, entry in entries.items():
-            found, missing, urls = fetch_series(
-                code, entry, countries, year_start, year_end
+    for code in requested:
+        indicator = INDICATORS_BY_CODE[code]
+        url = f"{API_URL}/country/{';'.join(countries)}/indicator/{code}"
+        missing_years = {}  # country code -> years the World Bank has no value for
+        page, pages = 0, 1
+        while page < pages:
+            page += 1
+            response = get(
+                url,
+                {
+                    "format": "json",
+                    "date": f"{year_start}:{year_end}",
+                    "source": indicator["source"],
+                    "per_page": 2000,
+                    "page": page,
+                },
             )
-            rows += found
-            source_urls += urls
-            no_figure += [
-                {"indicator": code, "country_code": country, "years": sorted(years)}
-                for country, years in missing.items()
-            ]
-    except UnexpectedResponse as exc:
-        return (
-            f"[Tool Failure]: The World Bank returned {exc}. Check that the country "
-            "codes came from get_country_codes_world_bank; do not guess them."
-        )
-    except LOOKUP_ERRORS as exc:
-        return (
-            "[Tool Failure]: Could not retrieve economic indicator data: "
-            f"{describe_error(exc)}. If this was a timeout, retry once; if it "
-            "fails again, report the data as unavailable."
-        )
+            payload = response.json()
+            # A rejected request (e.g. unknown country) comes back as one message.
+            if len(payload) != 2:
+                raise ValueError(f"The World Bank rejected the request: {payload}")
+            metadata, records = payload
+            pages = int(metadata["pages"])
+            source_urls.append(response.url)
+
+            for record in records or []:
+                country = record["countryiso3code"]
+                if record["value"] is None:
+                    missing_years.setdefault(country, []).append(int(record["date"]))
+                    continue
+                rows.append(
+                    {
+                        "indicator": code,
+                        "indicator_name": indicator["name"],
+                        "unit": indicator["unit"],
+                        "country": record["country"]["value"],
+                        "country_code": country,
+                        "year": int(record["date"]),
+                        "value": record["value"],
+                    }
+                )
+
+        no_figure += [
+            {"indicator": code, "country_code": country, "years": sorted(years)}
+            for country, years in missing_years.items()
+        ]
 
     if not rows and not no_figure:
         return "No data found for the requested indicators, countries, and years."
