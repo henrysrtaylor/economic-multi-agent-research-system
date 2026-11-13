@@ -2,12 +2,10 @@
 
 To work on:
 
-- Explore orcestrator agent
-- Explore facts being split by orcestrator or specific agent
 - MCP
 - ONS
-- Explore making prompts better
-- Explore more capable models - Foundry?
+- Sensible suggestions/ Reviewer. Ie: did not have these indicators but had these similar ones. Use these to report. More dynamic, so it acts like a real system which adapts and finds related info.
+- Strong, weak accept reject.
 - Explore agents rewritting from their sub run flow before returning
 - Explore patterns of message queues
 - Explore how multi agent systems can work together: as a tool only?

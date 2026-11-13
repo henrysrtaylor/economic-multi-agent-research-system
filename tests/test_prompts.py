@@ -8,4 +8,4 @@ def test_load_prompts_function() -> None:
     Test the load_prompt function with example input.
     """
     assert isinstance(load_prompt("orchestrator"), str)
-    assert isinstance(load_prompt("datafinder"), str)
+    assert isinstance(load_prompt("world_bank"), str)

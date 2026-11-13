@@ -18,4 +18,4 @@ def find_data(claim: str) -> str:
     # Imported here to avoid a circular import (agents -> tools -> agents).
     from agenticfactchecker.agents import agent_builder
 
-    return agent_builder("datafinder").run([HumanMessage(content=claim)])
+    return agent_builder("world_bank").run([HumanMessage(content=claim)])
