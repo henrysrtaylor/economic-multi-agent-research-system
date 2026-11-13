@@ -9,6 +9,7 @@ To work on:
 - MCP host?
 - Foundry?
 - async
+- Future trends?
 - Better tests 
 - Explore patterns of message queues rather than just tool calls?
 
