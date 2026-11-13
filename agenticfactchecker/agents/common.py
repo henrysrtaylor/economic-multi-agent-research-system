@@ -71,6 +71,7 @@ def agent_builder(agent_name: str, **prompt_params: str) -> BaseAgent:
         reasoning_effort=REASONING_EFFORT,
         max_tokens=MAX_TOKENS,
         max_loop_model_calls=MAX_LOOP_MODEL_CALLS,
+        show_thinking=agent_config.SHOW_THINKING,
     )
 
     return agent

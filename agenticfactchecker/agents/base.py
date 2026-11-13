@@ -52,8 +52,6 @@ def split_reasoning(reply) -> tuple[str, str]:
 class BaseAgent:
     # Subclasses set this to the tools the agent is allowed to call.
     tools: list[BaseTool] = []
-    # Subclasses set this to True to print the agent's thinking and tool calls.
-    show_thinking: bool = False
 
     def __init__(
         self,
@@ -64,6 +62,7 @@ class BaseAgent:
         reasoning_effort: str,
         max_tokens: int,
         max_loop_model_calls: int,
+        show_thinking: bool = False,
     ):
         self.client = client
         self.model = model
@@ -72,6 +71,8 @@ class BaseAgent:
         self.reasoning_effort = reasoning_effort
         self.max_tokens = max_tokens
         self.max_loop_model_calls = max_loop_model_calls
+        # Print the agent's thinking and tool calls as it runs.
+        self.show_thinking = show_thinking
 
         # tool_schemas: sent to model so it knows which tools exist
         # tools_by_name: lookup to find the python function when

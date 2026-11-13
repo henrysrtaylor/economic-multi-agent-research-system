@@ -23,7 +23,7 @@ dev = [
 
 [package.metadata]
 requires-dist = [
-    { name = "azure-identity" },
+    { name = "azure-identity", specifier = ">=1.23.0" },
     { name = "langgraph", specifier = ">=1.2.18" },
     { name = "openai", specifier = ">=1.88.0" },
     { name = "pydantic", specifier = ">=2.0.0" },
