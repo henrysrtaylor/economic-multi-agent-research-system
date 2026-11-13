@@ -1,5 +1,6 @@
 """For testing multi-agent system"""
 
+from datetime import datetime
 from langchain_core.messages import (
     AIMessage,
     HumanMessage,
@@ -15,7 +16,13 @@ SHOW_THINKING = ChatConfig.SHOW_THINKING
 
 
 # Define agent
-orchestratoragent = agent_builder("orchestrator")
+current_datetime = datetime.today()
+current_month_year = (
+    f"{current_datetime.strftime("%B")} - "
+    f"{current_datetime.year}"
+)
+
+orchestratoragent = agent_builder("orchestrator", current_month_year=current_month_year)
 
 
 # Main chat loop
