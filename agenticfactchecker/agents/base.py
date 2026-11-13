@@ -1,3 +1,4 @@
+import re
 from typing import TYPE_CHECKING
 
 from langchain_core.messages import (
@@ -14,6 +15,38 @@ from agenticfactchecker.tools.common import parse_tool_arguments, run_tool_call
 
 if TYPE_CHECKING:  # imported for type checkers only
     from openai.types.chat.chat_completion import Choice
+
+THINK_BLOCK = re.compile(r"<think>(.*?)</think>", re.DOTALL)
+
+
+def split_reasoning(reply) -> tuple[str, str]:
+    """Return (reasoning, answer) from a model reply.
+
+    Reasoning comes from a separate field if the provider sends one, and from
+    <think>...</think> tags in the content otherwise. Tags are removed from the answer.
+    """
+    content = reply.content or ""
+    field = (
+        getattr(reply, "reasoning_content", None)
+        or getattr(reply, "reasoning", None)
+        or ""
+    )
+
+    parts = THINK_BLOCK.findall(content)
+    content = THINK_BLOCK.sub("", content)
+
+    # Closing tag with no opening one: the chat template already opened the block.
+    if "</think>" in content:
+        before, _, content = content.partition("</think>")
+        parts.append(before)
+
+    # Opening tag that never closes, e.g. the reply hit the token limit.
+    if "<think>" in content:
+        content, _, tail = content.partition("<think>")
+        parts.append(tail)
+
+    reasoning = "\n".join(p.strip() for p in [field, *parts] if p.strip())
+    return reasoning, content.strip()
 
 
 class BaseAgent:
@@ -81,12 +114,10 @@ class BaseAgent:
             choice = self._call_model(messages)
             reply = choice.message
             calls = reply.tool_calls or []
+            reasoning, content = split_reasoning(reply)
 
             if self.show_thinking:  # before any return, so the final step is shown
-                reasoning = getattr(reply, "reasoning_content", None) or getattr(
-                    reply, "reasoning", None
-                )
-                self._show_step(reasoning or "", calls)
+                self._show_step(reasoning, calls)
 
             # if finish is due to token limits
             if choice.finish_reason == "length":
@@ -94,7 +125,7 @@ class BaseAgent:
 
             messages.append(
                 AIMessage(
-                    content=reply.content or "",
+                    content=content,
                     tool_calls=[
                         {
                             "name": call.function.name,
@@ -110,7 +141,7 @@ class BaseAgent:
             )
 
             if not calls:
-                return reply.content or ""
+                return content
 
             for call in calls:
                 result = run_tool_call(call, self.tools_by_name)
