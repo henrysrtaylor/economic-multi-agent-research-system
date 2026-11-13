@@ -1,5 +1,7 @@
 """Common agent functions."""
 
+from functools import lru_cache
+
 from openai import OpenAI
 
 from agenticfactchecker.agents.base import BaseAgent
@@ -7,27 +9,34 @@ from agenticfactchecker.agents.config import AGENT_CONFIGS
 from agenticfactchecker.prompts.common import load_prompt
 
 
+@lru_cache(maxsize=1)
+def _azure_token_provider():
+    """Return one shared token provider, so every agent reuses the same token.
+
+    Building a new credential per agent ran the Azure CLI each time, and a slow
+    `az` call (about 9 seconds here) could exceed the default 10 second limit.
+    """
+    # Imported here so azure-identity is only needed when using Azure.
+    try:
+        from azure.identity import DefaultAzureCredential, get_bearer_token_provider
+    except ImportError as exc:
+        raise RuntimeError(
+            "MODEL_HOST=azure needs the azure-identity package: "
+            "run `uv add azure-identity`."
+        ) from exc
+
+    return get_bearer_token_provider(
+        DefaultAzureCredential(process_timeout=60), "https://ai.azure.com/.default"
+    )
+
+
 def _build_client(agent_config) -> OpenAI:
     """Create the OpenAI client for the configured MODEL_HOST."""
     host = agent_config.MODEL_HOST
 
     if host == "azure":
-        # Imported here so azure-identity is only needed when using Azure.
-        try:
-            from azure.identity import (
-                DefaultAzureCredential,
-                get_bearer_token_provider,
-            )
-        except ImportError as exc:
-            raise RuntimeError(
-                "MODEL_HOST=azure needs the azure-identity package: "
-                "run `uv add azure-identity`."
-            ) from exc
-
         # Keyless auth: the client fetches and refreshes Entra ID tokens itself.
-        api_key = get_bearer_token_provider(
-            DefaultAzureCredential(), "https://ai.azure.com/.default"
-        )
+        api_key = _azure_token_provider()
     elif host == "local":
         api_key = agent_config.API_KEY
     else:
