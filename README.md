@@ -22,6 +22,34 @@ To work on:
 
 - sample
 
+### World Bank data flow
+
+The agent uses three tools in [tools/world_bank.py](agenticfactchecker/tools/world_bank.py):
+
+1. `list_indicators_world_bank`: choose a measure from the local catalogue.
+2. `get_country_codes_world_bank`: resolve country names to World Bank codes.
+3. `get_indicator_data_world_bank`: fetch the chosen measures, countries and years.
+   It returns values with units, missing years and the request URLs for citations.
+
+The first two tools are independent and can run together; the third uses their
+results. For example, to check UK GDP growth in 2023, find the GDP growth indicator,
+resolve the United Kingdom to `GBR`, then fetch that indicator for 2023.
+
+The tool module loads the catalogue once and keeps two dictionaries: one grouped
+by topic for browsing, and one keyed by indicator code for validation and fetching.
+Country matching happens directly in the country tool.
+[utils/world_bank.py](agenticfactchecker/tools/utils/world_bank.py) handles HTTP
+retries and the cached country list. The data request and pagination loop live
+directly in `get_indicator_data_world_bank`.
+API and response errors propagate to the shared tool runner in
+[tools/common.py](agenticfactchecker/tools/common.py), which returns a
+`[Tool Failure]` message. The World Bank tools do not catch and reformat those
+errors themselves.
+
+In the [catalogue](agenticfactchecker/tools/utils/world_bank_indicators.json),
+`source` is a World Bank database ID (`2` means World Development Indicators),
+not the name of the original organisation that supplied a figure.
+
 ## 📈 Future Roadmap
 
 - sample
