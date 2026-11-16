@@ -7,11 +7,14 @@ To work on:
 - evaluation setup
 - Explore additional sources: web, newspaper, ons
 - MCP host?
-- Foundry?
-- politics... like who was in power, ect important for understanding decisons and ansysis
-- major wvents? like brexit? webs earch api?
-- async
+- Containerise
+- Themes:  politics...
+   - like who was in power, ect important for understanding decisons and ansysis
+   - major wvents? like brexit? webs earch api?
 - Future trends? OECD SDMX, IMF Data API / DataMapper API
+
+- Foundry?
+- async tool calls?
 - Better tests 
 - Explore patterns of message queues rather than just tool calls?
 
