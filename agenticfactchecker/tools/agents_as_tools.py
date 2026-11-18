@@ -80,3 +80,14 @@ def get_data_world_bank(sub_claim: str) -> str:
     from agenticfactchecker.agents import agent_builder
 
     return agent_builder("world_bank").run([HumanMessage(content=sub_claim)])
+
+
+# Web News finder
+@tool
+def get_data_web_news(query: str) -> str:
+    """
+    """
+    # Imported here to avoid a circular import (agents -> tools -> agents).
+    from agenticfactchecker.agents import agent_builder
+
+    return agent_builder("web_news").run([HumanMessage(content=query)])
