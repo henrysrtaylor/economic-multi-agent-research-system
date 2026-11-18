@@ -7,7 +7,9 @@ from typing import Literal
 
 from langchain_core.tools import tool
 
-from agenticfactchecker.tools.utils.world_bank import API_URL, get, load_countries
+from agenticfactchecker.tools.utils.world_bank import API_URL, load_countries
+from agenticfactchecker.tools.common import get
+
 
 DATA_FILE = Path(__file__).parent / "utils" / "world_bank_indicators.json"
 INDICATORS_BY_TOPIC = json.loads(DATA_FILE.read_text(encoding="utf-8"))
