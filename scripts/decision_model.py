@@ -1,40 +1,29 @@
-"""Dog/cat decision demo using Ollama or Microsoft Foundry's native API.
+"""Dog/cat decision demo using Microsoft Foundry's native API.
 
-Ollama: install version 0.35 or later and run `ollama pull nimble`.
-Foundry: set the resource URL and deployment below, then sign in with `az login`.
+Loads FOUNDRY_URL, FOUNDRY_TOKEN_SCOPE and DECISION_MODEL from .env.
+Sign in with `az login`; CHAT_MODEL is for conversational agents.
 """
 
 import json
+from urllib.parse import urljoin
 
 import requests
+from azure.identity import DefaultAzureCredential
 
-PROVIDER = "foundry"  # "foundry" or "ollama"
-OLLAMA_URL = "http://localhost:11434/v1/systemone"
-OLLAMA_MODEL = "nimble"
-FOUNDRY_URL = (
-    "https://foundry-aimllearningsandbox-gsvju7.services.ai.azure.com"
-    "/providers/microsoft/v1/systemone"
-)
-FOUNDRY_DEPLOYMENT = "Decision-1.1"
-
+from agenticfactchecker.tools.common import get_required_env
 
 def main() -> None:
-    headers = {"Content-Type": "application/json"}
-    if PROVIDER == "ollama":
-        url, model = OLLAMA_URL, OLLAMA_MODEL
-    elif PROVIDER == "foundry":
-        from azure.identity import DefaultAzureCredential
-
-        if "<resource>" in FOUNDRY_URL or FOUNDRY_DEPLOYMENT == "your-deployment-name":
-            raise ValueError("Set FOUNDRY_URL and FOUNDRY_DEPLOYMENT before running.")
-        url, model = FOUNDRY_URL, FOUNDRY_DEPLOYMENT
-        with DefaultAzureCredential() as credential:
-            token = credential.get_token(
-                "https://cognitiveservices.azure.com/.default"
-            ).token
-        headers["Authorization"] = f"Bearer {token}"
-    else:
-        raise ValueError("PROVIDER must be 'foundry' or 'ollama'.")
+    url = urljoin(
+        get_required_env("FOUNDRY_URL"), "/providers/microsoft/v1/systemone"
+    )
+    scope = get_required_env("FOUNDRY_TOKEN_SCOPE")
+    model = get_required_env("DECISION_MODEL")
+    with DefaultAzureCredential(process_timeout=60) as credential:
+        token = credential.get_token(scope).token
+    headers = {
+        "Content-Type": "application/json",
+        "Authorization": f"Bearer {token}",
+    }
 
     payload = {
         "model": model,

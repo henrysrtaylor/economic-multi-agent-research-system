@@ -1,18 +1,12 @@
 """Typed model configuration."""
 
-import os
 from dataclasses import dataclass
-
-from dotenv import load_dotenv
 
 from agenticfactchecker.agents.critic import CriticAgent
 from agenticfactchecker.agents.orchestrator import OrchestratorAgent
 from agenticfactchecker.agents.researcher import ResearcherAgent
 from agenticfactchecker.agents.web_news import WebNewsAgent
 from agenticfactchecker.agents.world_bank import WorldBankAgent
-
-load_dotenv()
-
 
 @dataclass(frozen=True)
 class OrchestratorConfig:
@@ -22,12 +16,6 @@ class OrchestratorConfig:
 
     # Agent class to build
     AGENT_CLASS = OrchestratorAgent
-
-    # Model deployment
-    BASE_URL = os.getenv("LLM_BASE_URL", None)
-    MODEL_NAME = os.getenv("LLM_MODEL", None)
-    API_KEY = os.getenv("LLM_API_KEY", None)
-    MODEL_HOST = os.getenv("MODEL_HOST", "local").strip().lower()
 
     # Agent parameters
     TEMPERATURE = 0.5
@@ -50,12 +38,6 @@ class ResearcherConfig:
     # Agent class to build
     AGENT_CLASS = ResearcherAgent
 
-    # Model deployment
-    BASE_URL = os.getenv("LLM_BASE_URL", None)
-    MODEL_NAME = os.getenv("LLM_MODEL", None)
-    API_KEY = os.getenv("LLM_API_KEY", None)
-    MODEL_HOST = os.getenv("MODEL_HOST", "local").strip().lower()
-
     # Agent parameters
     TEMPERATURE = 0.3
     REASONING_EFFORT = "high"
@@ -76,12 +58,6 @@ class WorldBankConfig:
 
     # Agent class to build
     AGENT_CLASS = WorldBankAgent
-
-    # Model deployment
-    BASE_URL = os.getenv("LLM_BASE_URL", None)
-    MODEL_NAME = os.getenv("LLM_MODEL", None)
-    API_KEY = os.getenv("LLM_API_KEY", None)
-    MODEL_HOST = os.getenv("MODEL_HOST", "local").strip().lower()
 
     # Agent parameters
     TEMPERATURE = 0.1
@@ -104,12 +80,6 @@ class WebNewsConfig:
     # Agent class to build
     AGENT_CLASS = WebNewsAgent
 
-    # Model deployment
-    BASE_URL = os.getenv("LLM_BASE_URL", None)
-    MODEL_NAME = os.getenv("LLM_MODEL", None)
-    API_KEY = os.getenv("LLM_API_KEY", None)
-    MODEL_HOST = os.getenv("MODEL_HOST", "local").strip().lower()
-
     # Agent parameters
     TEMPERATURE = 0.2
     REASONING_EFFORT = "low"
@@ -130,12 +100,6 @@ class CriticConfig:
 
     # Agent class to build
     AGENT_CLASS = CriticAgent
-
-    # Model deployment
-    BASE_URL = os.getenv("LLM_BASE_URL", None)
-    MODEL_NAME = os.getenv("LLM_MODEL", None)
-    API_KEY = os.getenv("LLM_API_KEY", None)
-    MODEL_HOST = os.getenv("MODEL_HOST", "local").strip().lower()
 
     # Agent parameters
     TEMPERATURE = 0.3

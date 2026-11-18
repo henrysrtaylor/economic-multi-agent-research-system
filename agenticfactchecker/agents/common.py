@@ -2,6 +2,7 @@
 
 from functools import lru_cache
 
+from azure.identity import DefaultAzureCredential, get_bearer_token_provider
 from openai import OpenAI
 
 from agenticfactchecker.agents.base import BaseAgent
@@ -17,36 +18,19 @@ def _azure_token_provider():
     Building a new credential per agent ran the Azure CLI each time, and a slow
     `az` call (about 9 seconds here) could exceed the default 10 second limit.
     """
-    # Imported here so azure-identity is only needed when using Azure.
-    try:
-        from azure.identity import DefaultAzureCredential, get_bearer_token_provider
-    except ImportError as exc:
-        raise RuntimeError(
-            "MODEL_HOST=azure needs the azure-identity package: "
-            "run `uv add azure-identity`."
-        ) from exc
-
+    scope = get_required_env("FOUNDRY_TOKEN_SCOPE")
     return get_bearer_token_provider(
         DefaultAzureCredential(process_timeout=60),
-        get_required_env("AZURE_TOKEN_SCOPE"),
+        scope,
     )
 
 
 def _build_client(agent_config) -> OpenAI:
-    """Create the OpenAI client for the configured MODEL_HOST."""
-    host = agent_config.MODEL_HOST
-
-    if host == "azure":
-        # Keyless auth: the client fetches and refreshes Entra ID tokens itself.
-        api_key = _azure_token_provider()
-    elif host == "local":
-        api_key = agent_config.API_KEY
-    else:
-        raise ValueError(f"Unknown MODEL_HOST '{host}'. Use 'ollama' or 'azure'.")
-
+    """Create a Foundry chat client using refreshable Entra authentication."""
+    url = get_required_env("FOUNDRY_URL")
     return OpenAI(
-        base_url=agent_config.BASE_URL,
-        api_key=api_key,
+        base_url=url,
+        api_key=_azure_token_provider(),
         timeout=agent_config.TIMEOUT,
         max_retries=agent_config.MAX_RETRIES,
     )
@@ -58,7 +42,7 @@ def agent_builder(agent_name: str, **prompt_params: str) -> BaseAgent:
     # load config
     agent_config = AGENT_CONFIGS[agent_name]
 
-    MODEL_NAME = agent_config.MODEL_NAME
+    MODEL_NAME = get_required_env("CHAT_MODEL")
 
     TEMPERATURE = agent_config.TEMPERATURE
     REASONING_EFFORT = agent_config.REASONING_EFFORT
