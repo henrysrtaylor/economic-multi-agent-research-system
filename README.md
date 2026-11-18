@@ -58,6 +58,8 @@ resolve the United Kingdom to `GBR`, then fetch that indicator for 2023.
 
 The tool module loads the catalogue once and keeps two dictionaries: one grouped
 by topic for browsing, and one keyed by indicator code for validation and fetching.
+Topic names in the tool description and runtime validation come from the
+catalogue; adding a topic does not require updating a separate type definition.
 Country matching and the cached country list live in the tool module.
 [tools/common.py](agenticfactchecker/tools/common.py) handles HTTP requests and
 retries. The data request and pagination loop live directly in
