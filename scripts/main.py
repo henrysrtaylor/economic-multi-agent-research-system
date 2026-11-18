@@ -26,7 +26,7 @@ orchestratoragent = agent_builder("orchestrator", current_month_year=current_mon
 def main():
     messages = []
 
-    print("\n\n" + "-" * 50 + "\nAssistant\n" + "-" * 50, "\n")
+    print("\n\n" + "-" * 50 + "\nFact Checking Assistant\n" + "-" * 50, "\n")
     while True:
         user_input = input("User:\n\t")
         if user_input in ("exit", "quit"):

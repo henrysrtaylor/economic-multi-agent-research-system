@@ -5,12 +5,8 @@
 To work on:
 
 - evaluation setup
-- Explore additional sources: web, newspaper, ons
 - MCP host?
 - Containerise
-- Themes:  politics...
-   - like who was in power, ect important for understanding decisons and ansysis
-   - major wvents? like brexit? webs earch api?
 - Future trends? OECD SDMX, IMF Data API / DataMapper API
 - JEV/ Decision model? to also predict if its true or not?
 
