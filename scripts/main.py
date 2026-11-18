@@ -17,7 +17,7 @@ SHOW_THINKING = ChatConfig.SHOW_THINKING
 
 # Define agent
 current_datetime = datetime.today()
-current_month_year = f"{current_datetime.strftime('%B')} - {current_datetime.year}"
+current_month_year = current_datetime.strftime("%A, %d %B %Y")
 
 orchestratoragent = agent_builder("orchestrator", current_month_year=current_month_year)
 
