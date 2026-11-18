@@ -7,9 +7,8 @@ from pathlib import Path
 
 from langchain_core.tools import tool
 
-from agenticfactchecker.tools.common import get
+from agenticfactchecker.tools.common import get, get_required_env
 
-API_URL = "https://api.worldbank.org/v2"
 DATA_FILE = Path(__file__).parent / "utils" / "world_bank_indicators.json"
 INDICATORS_BY_TOPIC = json.loads(DATA_FILE.read_text(encoding="utf-8"))
 INDICATORS_BY_CODE = {
@@ -29,11 +28,12 @@ def load_countries() -> tuple[tuple[str, str, str], ...]:
     Aggregates such as 'World' are excluded. Failures raise and are not cached,
     so the next call retries.
     """
+    api_url = get_required_env("WORLD_BANK_API_URL").rstrip("/")
     found = []
     page = 1
     while True:
         response = get(
-            f"{API_URL}/country",
+            f"{api_url}/country",
             {"format": "json", "per_page": 400, "page": page},
         )
         metadata, countries = response.json()
@@ -192,10 +192,11 @@ def get_indicator_data_world_bank(
             "from get_country_codes_world_bank."
         )
 
+    api_url = get_required_env("WORLD_BANK_API_URL").rstrip("/")
     rows, no_figure, source_urls, sources = [], [], [], {}
     for code in requested:
         indicator = INDICATORS_BY_CODE[code]
-        url = f"{API_URL}/country/{';'.join(countries)}/indicator/{code}"
+        url = f"{api_url}/country/{';'.join(countries)}/indicator/{code}"
         missing_years = {}  # country code -> years the World Bank has no value for
         page, pages = 0, 1
         while page < pages:
@@ -241,7 +242,7 @@ def get_indicator_data_world_bank(
         ]
 
         # Who produced the figures: the dataset is not the original data provider.
-        about = get(f"{API_URL}/indicator/{code}", {"format": "json"})
+        about = get(f"{api_url}/indicator/{code}", {"format": "json"})
         details = about.json()[1][0]
         source_urls.append(about.url)
         sources[code] = {

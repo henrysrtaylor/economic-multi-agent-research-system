@@ -7,6 +7,7 @@ from openai import OpenAI
 from agenticfactchecker.agents.base import BaseAgent
 from agenticfactchecker.agents.config import AGENT_CONFIGS
 from agenticfactchecker.prompts.common import load_prompt
+from agenticfactchecker.tools.common import get_required_env
 
 
 @lru_cache(maxsize=1)
@@ -26,7 +27,8 @@ def _azure_token_provider():
         ) from exc
 
     return get_bearer_token_provider(
-        DefaultAzureCredential(process_timeout=60), "https://ai.azure.com/.default"
+        DefaultAzureCredential(process_timeout=60),
+        get_required_env("AZURE_TOKEN_SCOPE"),
     )
 
 

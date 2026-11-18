@@ -131,6 +131,34 @@ install the project dependencies:
 uv sync
 ```
 
+### Configure API access
+
+Copy the template once, then edit your local `.env`:
+
+```powershell
+Copy-Item .env.example .env
+```
+
+Do not overwrite an existing `.env`; add any missing settings instead.
+The application loads `.env` automatically, and existing process environment
+variables take precedence. Restart the application after changing configuration.
+The real `.env` is ignored by Git; commit only placeholders in `.env.example`.
+
+| Variable | Purpose |
+| --- | --- |
+| `MODEL_HOST` | `local` for an OpenAI-compatible API (including Ollama), or `azure` for Entra ID authentication |
+| `LLM_BASE_URL` | Your model provider's OpenAI-compatible API base URL |
+| `LLM_MODEL` | Model or deployment name |
+| `LLM_API_KEY` | Model provider API key; for a keyless local server, use a non-empty placeholder; Azure mode uses Entra ID instead |
+| `WEBIQ_API_URL` | Web IQ Auto endpoint; changing to a specialized search endpoint also requires adapting the request and response format |
+| `WEBIQ_API_KEY` | Your Web IQ API key |
+| `WORLD_BANK_API_URL` | World Bank API base URL; no API key is required |
+| `AZURE_TOKEN_SCOPE` | Token scope for your Azure deployment, used only in Azure mode |
+
+Service URLs and the Azure scope have public defaults in the template, not
+hardcoded fallbacks in Python. Required settings are checked when the relevant
+service is used. Agent tuning and request limits remain in their Python modules.
+
 ## Development
 
 Run the configured checks with:
