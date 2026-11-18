@@ -9,6 +9,8 @@ from agenticfactchecker.agents.critic import CriticAgent
 from agenticfactchecker.agents.orchestrator import OrchestratorAgent
 from agenticfactchecker.agents.researcher import ResearcherAgent
 from agenticfactchecker.agents.world_bank import WorldBankAgent
+from agenticfactchecker.agents.web_news import WebNewsAgent
+
 
 load_dotenv()
 
@@ -95,6 +97,33 @@ class WorldBankConfig:
 
 
 @dataclass(frozen=True)
+class WebNewsConfig:
+    """
+    Parameters for get data world bank agent.
+    """
+
+    # Agent class to build
+    AGENT_CLASS = WebNewsAgent
+
+    # Model deployment
+    BASE_URL = os.getenv("LLM_BASE_URL", None)
+    MODEL_NAME = os.getenv("LLM_MODEL", None)
+    API_KEY = os.getenv("LLM_API_KEY", None)
+    MODEL_HOST = os.getenv("MODEL_HOST", "local").strip().lower()
+
+    # Agent parameters
+    TEMPERATURE = 0.2
+    REASONING_EFFORT = "low"
+    MAX_TOKENS = 2000  # each time the LLM is called in the loop.
+    MAX_LOOP_MODEL_CALLS = 10  # model calls per run, including the final answer
+    SHOW_THINKING = True  # print thinking and tool calls as the agent runs
+
+    # Client parameters
+    TIMEOUT = None
+    MAX_RETRIES = 1
+    
+    
+@dataclass(frozen=True)
 class CriticConfig:
     """
     Parameters for critic agent.
@@ -126,4 +155,5 @@ AGENT_CONFIGS = {
     "researcher": ResearcherConfig,
     "critic": CriticConfig,
     "world_bank": WorldBankConfig,
+    "web_news": WebNewsConfig
 }

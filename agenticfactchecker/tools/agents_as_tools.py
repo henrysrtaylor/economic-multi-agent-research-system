@@ -65,7 +65,7 @@ def critic(draft_report: str) -> str:
 
 # Data finder
 @tool
-def get_data_world_bank(sub_claim: str) -> str:
+def research_world_bank(sub_claim: str) -> str:
     """Find economic statistics relevant to ONE self-contained claim.
 
     Use only for claims that economic data (GDP, inflation, unemployment, etc.)
@@ -84,8 +84,21 @@ def get_data_world_bank(sub_claim: str) -> str:
 
 # Web News finder
 @tool
-def get_data_web_news(query: str) -> str:
-    """
+def research_web_news(query: str) -> str:
+    """Ask the web and news research agent to investigate a claim or question.
+
+    Use for current events or claims requiring web sources rather than only
+    structured economic statistics. The agent cannot see the conversation, so
+    include the full claim, relevant people or organisations, countries and
+    time period. Specify dates when recency matters.
+
+    Args:
+        query: A self-contained claim or research question, including any
+            context needed to find relevant evidence.
+
+    Returns:
+        The web and news agent's response to the query. Check its cited sources,
+        dates and limitations before using it to support a verdict.
     """
     # Imported here to avoid a circular import (agents -> tools -> agents).
     from agenticfactchecker.agents import agent_builder
