@@ -58,15 +58,14 @@ def search_web_news(query: str, region: str, responseFilter: list) -> str:
         )
 
     if (
-        not isinstance(query, str) or
-        not isinstance(region, str) or
-        not isinstance(responseFilter, list)
+        not isinstance(query, str)
+        or not isinstance(region, str)
+        or not isinstance(responseFilter, list)
     ):
         return (
-                "[Tool Error]: Tool parameters must be: "
-                "query, str and region, str and responseFilter, list"
-            )
-
+            "[Tool Error]: Tool parameters must be: "
+            "query, str and region, str and responseFilter, list"
+        )
 
     headers = {
         "x-apikey": api_key,
@@ -101,10 +100,12 @@ def search_web_news(query: str, region: str, responseFilter: list) -> str:
         content = evidence.get("content", "")
         type = evidence.get("type", "unknown")
 
-        formated_data.append({
-            "type": type,
-            "source": source,
-            "content": content,
-        })
+        formated_data.append(
+            {
+                "type": type,
+                "source": source,
+                "content": content,
+            }
+        )
 
     return json.dumps(formated_data, indent=2, ensure_ascii=False)

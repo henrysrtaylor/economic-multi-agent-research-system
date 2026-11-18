@@ -154,5 +154,5 @@ AGENT_CONFIGS = {
     "researcher": ResearcherConfig,
     "critic": CriticConfig,
     "world_bank": WorldBankConfig,
-    "web_news": WebNewsConfig
+    "web_news": WebNewsConfig,
 }
