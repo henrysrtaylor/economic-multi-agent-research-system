@@ -9,7 +9,6 @@ from langchain_core.tools import tool
 
 from agenticfactchecker.tools.common import get
 
-
 API_URL = "https://api.worldbank.org/v2"
 DATA_FILE = Path(__file__).parent / "utils" / "world_bank_indicators.json"
 INDICATORS_BY_TOPIC = json.loads(DATA_FILE.read_text(encoding="utf-8"))

@@ -5,13 +5,12 @@ citations and available source dates. Requires the WEBIQ_API_KEY environment
 variable.
 """
 
-import os
 import json
+import os
 
 from langchain_core.tools import tool
 
 from agenticfactchecker.tools.common import post
-
 
 MAX_RESPONSE_LENGTH = 5000
 MAX_CITATIONS = 3
@@ -49,31 +48,31 @@ def search_web_news(query: str, region: str, responseFilter: list) -> str:
         requests.RequestException: An HTTP request fails after any retries.
         ValueError: The API response cannot be decoded as JSON.
     """
-    
+
     api_key = os.getenv("WEBIQ_API_KEY")
-    
+
     if not api_key:
         return (
             "[Tool Error]: WEBIQ_API_KEY environment variable is not set."
             "Can not use tool."
         )
-        
+
     if (
-        not isinstance(query, str) or 
-        not isinstance(region, str) or 
+        not isinstance(query, str) or
+        not isinstance(region, str) or
         not isinstance(responseFilter, list)
     ):
         return (
                 "[Tool Error]: Tool parameters must be: "
                 "query, str and region, str and responseFilter, list"
             )
-        
-    
+
+
     headers = {
         "x-apikey": api_key,
         "content-type": "application/json",
     }
-    
+
     payload = {
         "language": "en",
         "mode": "advanced",
@@ -83,16 +82,16 @@ def search_web_news(query: str, region: str, responseFilter: list) -> str:
         "region": region,
         "responseFilter": responseFilter,
     }
-    
+
     url = "https://api.microsoft.ai/v3/auto"
     response = post(url, payload, headers=headers)
     data = response.json()
-            
+
     formated_data = []
-    for i, item in enumerate(data.get("results", []), 1):
+    for item in data.get("results", []):
         evidence = item.get("evidence", {})
-        citations = item.get("citations", [])          
-    
+        citations = item.get("citations", [])
+
         source = [
             f"Title: {cite.get('title')} | "
             f"URL: {cite.get('url')} | "
@@ -107,5 +106,5 @@ def search_web_news(query: str, region: str, responseFilter: list) -> str:
             "source": source,
             "content": content,
         })
-        
-    return json.dumps(formated_data, indent=2, ensure_ascii=False)    
+
+    return json.dumps(formated_data, indent=2, ensure_ascii=False)
