@@ -1,8 +1,8 @@
 """Microsoft Web IQ tool for retrieving web and news evidence.
 
 Searches the Auto API and returns JSON-formatted evidence with supporting
-citations and available source dates. Requires the WEBIQ_API_KEY environment
-variable.
+citations and available source dates. Requires the WEBIQ_API_KEY and
+WEBIQ_API_URL environment variables.
 """
 
 import json
@@ -10,7 +10,7 @@ import os
 
 from langchain_core.tools import tool
 
-from agenticfactchecker.tools.common import post
+from agenticfactchecker.tools.common import get_required_env, post
 
 MAX_RESPONSE_LENGTH = 5000
 MAX_CITATIONS = 3
@@ -46,7 +46,7 @@ def search_web_news(query: str, region: str, responseFilter: list) -> str:
 
     Raises:
         requests.RequestException: An HTTP request fails after any retries.
-        ValueError: The API response cannot be decoded as JSON.
+        ValueError: WEBIQ_API_URL is missing or the response is not valid JSON.
     """
 
     api_key = os.getenv("WEBIQ_API_KEY")
@@ -83,7 +83,7 @@ def search_web_news(query: str, region: str, responseFilter: list) -> str:
         "responseFilter": responseFilter,
     }
 
-    url = "https://api.microsoft.ai/v3/auto"
+    url = get_required_env("WEBIQ_API_URL")
     response = post(url, payload, headers=headers)
     data = response.json()
 

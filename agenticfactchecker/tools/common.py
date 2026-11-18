@@ -1,11 +1,23 @@
 """Common tool functions used across agents."""
 
 import json
+import os
 
 import requests
+from dotenv import load_dotenv
+
+load_dotenv()
 
 TOOL_ATTEMPTS = 2
 REQUEST_TIMEOUT = 45
+
+
+def get_required_env(name: str) -> str:
+    """Read a required setting without exposing its value in error messages."""
+    value = os.getenv(name)
+    if value is None or not value.strip():
+        raise ValueError(f"{name} environment variable is not set or is empty.")
+    return value.strip()
 
 
 def get(url: str, params: dict) -> requests.Response:
