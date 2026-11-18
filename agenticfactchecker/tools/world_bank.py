@@ -2,15 +2,16 @@
 
 import json
 from collections.abc import Callable
+from functools import lru_cache
 from pathlib import Path
 from typing import Literal
 
 from langchain_core.tools import tool
 
-from agenticfactchecker.tools.utils.world_bank import API_URL, load_countries
 from agenticfactchecker.tools.common import get
 
 
+API_URL = "https://api.worldbank.org/v2"
 DATA_FILE = Path(__file__).parent / "utils" / "world_bank_indicators.json"
 INDICATORS_BY_TOPIC = json.loads(DATA_FILE.read_text(encoding="utf-8"))
 INDICATORS_BY_CODE = {
@@ -22,6 +23,31 @@ TOPIC_DESCRIPTIONS = "\n".join(
     f"- {name}: {topic['description']}" for name, topic in INDICATORS_BY_TOPIC.items()
 )
 Topic = Literal[tuple(INDICATORS_BY_TOPIC)]
+
+
+@lru_cache(maxsize=1)
+def load_countries() -> tuple[tuple[str, str, str], ...]:
+    """Fetch every World Bank country once as (name, code, iso2) tuples.
+
+    Aggregates such as 'World' are excluded. Failures raise and are not cached,
+    so the next call retries.
+    """
+    found = []
+    page = 1
+    while True:
+        response = get(
+            f"{API_URL}/country",
+            {"format": "json", "per_page": 400, "page": page},
+        )
+        metadata, countries = response.json()
+        found.extend(
+            (country["name"], country["id"], country["iso2Code"])
+            for country in countries
+            if country["region"]["id"] != "NA"
+        )
+        if page >= int(metadata["pages"]):
+            return tuple(found)
+        page += 1
 
 
 def _as_list(

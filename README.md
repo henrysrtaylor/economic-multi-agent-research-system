@@ -58,10 +58,10 @@ resolve the United Kingdom to `GBR`, then fetch that indicator for 2023.
 
 The tool module loads the catalogue once and keeps two dictionaries: one grouped
 by topic for browsing, and one keyed by indicator code for validation and fetching.
-Country matching happens directly in the country tool.
-[utils/world_bank.py](agenticfactchecker/tools/utils/world_bank.py) handles HTTP
-retries and the cached country list. The data request and pagination loop live
-directly in `get_indicator_data_world_bank`.
+Country matching and the cached country list live in the tool module.
+[tools/common.py](agenticfactchecker/tools/common.py) handles HTTP requests and
+retries. The data request and pagination loop live directly in
+`get_indicator_data_world_bank`.
 API and response errors propagate to the shared tool runner in
 [tools/common.py](agenticfactchecker/tools/common.py), which returns a
 `[Tool Failure]` message. The World Bank tools do not catch and reformat those
