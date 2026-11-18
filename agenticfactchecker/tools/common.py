@@ -1,8 +1,44 @@
 """Common tool functions used across agents."""
 
 import json
+import requests
 
 
+REQUEST_TIMEOUT = 45
+
+
+def get(url: str, params: dict) -> requests.Response:
+    """GET a URL, retrying once on a timeout or connection failure."""
+    for attempt in (1, 2):
+        try:
+            response = requests.get(url, params=params, timeout=REQUEST_TIMEOUT)
+            response.raise_for_status()
+            return response
+        except requests.Timeout, requests.ConnectionError:
+            if attempt == 2:
+                raise
+            
+
+def post(
+    url: str, params: dict, *, headers: dict[str, str] | None = None
+) -> requests.Response:
+    """POST JSON, retrying once on a timeout or connection failure.
+
+    Only use when replaying the request is acceptable; retries can duplicate
+    actions or charges if the first request reached the server.
+    """
+    for attempt in (1, 2):
+        try:
+            response = requests.post(
+                url, json=params, headers=headers, timeout=REQUEST_TIMEOUT
+            )
+            response.raise_for_status()
+            return response
+        except requests.Timeout, requests.ConnectionError:
+            if attempt == 2:
+                raise
+        
+                      
 def parse_tool_arguments(raw_arguments: str, default: dict | None = None) -> dict:
     """Parse a tool call's JSON arguments into a dict.
 

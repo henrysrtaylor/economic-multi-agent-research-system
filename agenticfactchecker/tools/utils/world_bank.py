@@ -2,24 +2,10 @@
 
 from functools import lru_cache
 
-import requests
+from agenticfactchecker.tools.common import get
+
 
 API_URL = "https://api.worldbank.org/v2"
-
-# The World Bank API is slow at times, so wait longer and retry once on timeouts.
-REQUEST_TIMEOUT = 45
-
-
-def get(url: str, params: dict) -> requests.Response:
-    """GET a World Bank URL, retrying once on a timeout or connection failure."""
-    for attempt in (1, 2):
-        try:
-            response = requests.get(url, params=params, timeout=REQUEST_TIMEOUT)
-            response.raise_for_status()
-            return response
-        except requests.Timeout, requests.ConnectionError:
-            if attempt == 2:
-                raise
 
 
 @lru_cache(maxsize=1)
