@@ -4,15 +4,23 @@
 
 To work on:
 
-- evaluation setup
-- MCP host?
-- Containerise
-- Future trends? OECD SDMX, IMF Data API / DataMapper API
 - JEV/ Decision model? to also predict if its true or not?
-
-- Foundry?
+- Containerise
+- MCP host?
+- evaluation setup
+- Future trends? OECD SDMX, IMF Data API / DataMapper API or even linear reg?
+- better final report format
 - async tool calls?
-- Better tests 
+- Better tests
+- add disclaimer to readme - not responsinle for unfactual info nor controversial opionions. Use as a reasearch tool
+- guardrails?
+- memory?
+- change name? Economic multi agent research system? emars
+- if reject or something, any evidence what caused this? ie did migration cause NHS spending to icnrease >> NO, but here is what could have instead
+
+----------------------- 
+
+- Foundry intergrated with hosted agents??
 - Explore patterns of message queues rather than just tool calls?
 
 <!-- 

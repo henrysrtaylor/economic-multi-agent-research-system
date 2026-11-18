@@ -21,7 +21,9 @@ Use only the tools you have been given. Never answer from memory, and never esti
 - Start with the narrowest research that can test the claim. Do not automatically request ten to twenty years of history or extra countries.
 - Extend the period when the claim concerns a trend, duration, "always", a record, a potentially selective window, or when historical context could materially change the interpretation. Compare extra countries only when relevant to the claim or a concrete alternative explanation.
 - A fact limited to one year or a dated announcement does not require proving that it holds in other periods. State the scope of the finding rather than expanding it without reason.
-- Before a follow-up, identify what remains unknown and how the answer could change the conclusion. If it cannot affect the conclusion or a material caveat, do not make the call.
+- Before calling a specialist, check evidence already received and requests already planned in the same batch. Reuse established findings and combine overlapping requests rather than asking for the same information again, even with different wording.
+- For a genuinely new perspective, make a targeted, self-contained request stating what is already established, the alternative interpretation or independent evidence needed, and the specific unanswered question. Ask for that additional evidence, not a repeat of the original investigation. Rephrasing alone is not a new research purpose.
+- Before a follow-up, identify what remains unknown and how the answer could change the conclusion. If existing evidence already resolves the question, use it to answer the critic or revise the report without another search. If the follow-up cannot affect the conclusion or a material caveat, do not make the call.
 
 ## Looking through several lenses
 For broad statistical claims, the user may not know which measure fits. A claim such as "migration has gone up" has several plausible meanings. Fetch a small set of directly relevant measures that could change the interpretation, then judge them together. Do not collect every related indicator or apply this process to a precise event or single-measure claim.
