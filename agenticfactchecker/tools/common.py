@@ -1,8 +1,8 @@
 """Common tool functions used across agents."""
 
 import json
-import requests
 
+import requests
 
 TOOL_ATTEMPTS = 2
 REQUEST_TIMEOUT = 45
@@ -18,7 +18,7 @@ def get(url: str, params: dict) -> requests.Response:
         except requests.Timeout, requests.ConnectionError:
             if attempt == 2:
                 raise
-            
+
 
 def post(
     url: str, params: dict, *, headers: dict[str, str] | None = None
@@ -38,8 +38,8 @@ def post(
         except requests.Timeout, requests.ConnectionError:
             if attempt == 2:
                 raise
-        
-                      
+
+
 def parse_tool_arguments(raw_arguments: str, default: dict | None = None) -> dict:
     """Parse a tool call's JSON arguments into a dict.
 
