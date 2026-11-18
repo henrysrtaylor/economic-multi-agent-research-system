@@ -4,7 +4,6 @@ import json
 from collections.abc import Callable
 from functools import lru_cache
 from pathlib import Path
-from typing import Literal
 
 from langchain_core.tools import tool
 
@@ -22,7 +21,6 @@ INDICATORS_BY_CODE = {
 TOPIC_DESCRIPTIONS = "\n".join(
     f"- {name}: {topic['description']}" for name, topic in INDICATORS_BY_TOPIC.items()
 )
-Topic = Literal[tuple(INDICATORS_BY_TOPIC)]
 
 
 @lru_cache(maxsize=1)
@@ -111,14 +109,21 @@ def get_country_codes_world_bank(country_name: str | list[str]) -> str:
         "['migration', 'labor_income'].\n\n"
         "Returns:\n"
         "    JSON mapping each topic to its indicators. Each has a code, name, "
-        "unit and a hint on what it does and does not measure."
+        "unit and a hint on what it does and does not measure. "
+        "Invalid topics return an error message listing valid topics."
     )
 )
-def list_indicators_world_bank(topics: Topic | list[Topic]) -> str:
+def list_indicators_world_bank(topics: str | list[str]) -> str:
     requested = _as_list(topics)
     if not requested:
         return (
             "Please provide at least one topic. "
+            f"Valid topics: {list(INDICATORS_BY_TOPIC)}."
+        )
+    unknown = [topic for topic in requested if topic not in INDICATORS_BY_TOPIC]
+    if unknown:
+        return (
+            f"[Tool Error]: Unknown topics: {unknown}. "
             f"Valid topics: {list(INDICATORS_BY_TOPIC)}."
         )
     result = {
