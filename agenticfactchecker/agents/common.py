@@ -30,7 +30,7 @@ def _azure_token_provider():
 def _build_client(agent_config, *, decision: bool = False) -> OpenAI:
     """Create a Foundry client using refreshable Entra authentication."""
     url = get_required_env("FOUNDRY_URL")
-    if decision: #  append endpoint for decision models
+    if decision:  # append endpoint for decision models
         url = urljoin(url, "/providers/microsoft/v1/")
     return OpenAI(
         base_url=url,

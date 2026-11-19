@@ -3,11 +3,11 @@
 from dataclasses import dataclass
 
 from agenticfactchecker.agents.critic import CriticAgent
+from agenticfactchecker.agents.decision_verdict import DecisionVerdictAgent
 from agenticfactchecker.agents.orchestrator import OrchestratorAgent
 from agenticfactchecker.agents.researcher import ResearcherAgent
 from agenticfactchecker.agents.web_news import WebNewsAgent
 from agenticfactchecker.agents.world_bank import WorldBankAgent
-from agenticfactchecker.agents.decision_verdict import DecisionVerdictAgent
 
 
 @dataclass(frozen=True)
@@ -43,8 +43,8 @@ class DecisionVerdictConfig:
     # Client parameters
     TIMEOUT = None
     MAX_RETRIES = 1
-    
-    
+
+
 @dataclass(frozen=True)
 class ResearcherConfig:
     """
@@ -85,8 +85,8 @@ class CriticConfig:
     # Client parameters
     TIMEOUT = None
     MAX_RETRIES = 1
-    
-    
+
+
 @dataclass(frozen=True)
 class WorldBankConfig:
     """
@@ -127,7 +127,7 @@ class WebNewsConfig:
     # Client parameters
     TIMEOUT = None
     MAX_RETRIES = 1
-    
+
 
 AGENT_CONFIGS = {
     "orchestrator": OrchestratorConfig,
