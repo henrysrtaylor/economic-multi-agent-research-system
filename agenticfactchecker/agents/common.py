@@ -1,12 +1,14 @@
 """Common agent functions."""
 
 from functools import lru_cache
+from urllib.parse import urljoin
 
 from azure.identity import DefaultAzureCredential, get_bearer_token_provider
 from openai import OpenAI
 
 from agenticfactchecker.agents.base import BaseAgent
-from agenticfactchecker.agents.config import AGENT_CONFIGS
+from agenticfactchecker.agents.config import AGENT_CONFIGS, DecisionVerdictConfig
+from agenticfactchecker.agents.decision_verdict import DecisionVerdictAgent
 from agenticfactchecker.prompts.common import load_prompt
 from agenticfactchecker.tools.common import get_required_env
 
@@ -25,14 +27,25 @@ def _azure_token_provider():
     )
 
 
-def _build_client(agent_config) -> OpenAI:
-    """Create a Foundry chat client using refreshable Entra authentication."""
+def _build_client(agent_config, *, decision: bool = False) -> OpenAI:
+    """Create a Foundry client using refreshable Entra authentication."""
     url = get_required_env("FOUNDRY_URL")
+    if decision: #  append endpoint for decision models
+        url = urljoin(url, "/providers/microsoft/v1/")
     return OpenAI(
         base_url=url,
         api_key=_azure_token_provider(),
         timeout=agent_config.TIMEOUT,
         max_retries=agent_config.MAX_RETRIES,
+    )
+
+
+def decision_verdict_builder() -> DecisionVerdictAgent:
+    """Build the one-shot verdict component using the native decision API."""
+    model = get_required_env("DECISION_MODEL")
+    return DecisionVerdictAgent(
+        client=_build_client(DecisionVerdictConfig, decision=True),
+        model=model,
     )
 
 

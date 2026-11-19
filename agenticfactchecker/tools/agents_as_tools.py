@@ -4,6 +4,53 @@ from langchain_core.messages import HumanMessage
 from langchain_core.tools import tool
 
 
+# Decision model. Evaluates evidence and provides probability.
+@tool
+def decision_verdict(claim: str, evidence_report: str) -> str:
+    """Assign an evidence-based verdict to a claim after research and review.
+
+    Use after the researcher has gathered evidence and addressed material critic
+    feedback. This tool classifies the supplied evidence; it does not search,
+    open source URLs, verify source authenticity or provide written reasoning.
+    Do not use it as a substitute for research or to resolve a clarification
+    request or failed research call.
+
+    The decision model cannot see the conversation or previous tool results.
+    Send the complete claim and a self-contained evidence report. Remove proposed
+    verdicts and verdict probabilities from the report to reduce anchoring, but
+    preserve the findings, analysis, conflicting evidence and limitations.
+    Do not selectively omit evidence to encourage a particular verdict.
+
+    Args:
+        claim: The original claim written in full, including its subject,
+            countries, period and any user clarification. Preserve qualifiers
+            such as 'always', 'significantly' or 'caused'; do not weaken the
+            claim to fit the evidence.
+        evidence_report: The research findings and analysis without a proposed
+            verdict. Include figures with units, countries, years, indicators
+            and providers; reported statements with attribution and relevant
+            passages; supporting source URLs and available dates; calculations,
+            assumptions, methodology caveats, contradictions and missing data.
+            Label estimates, proxies and unavailable metadata explicitly.
+
+    Returns:
+        A JSON string containing the decision answer: a choice from Strong
+        accept, Weak accept, Neutral, Weak reject or Strong reject, with the
+        model's probabilities for the options. These describe classification
+        of the supplied evidence, not independently verified probabilities that
+        the claim is true. Neutral can reflect insufficient or conflicting
+        evidence. The response is not a new source or an explanation.
+
+    If the call fails, report that no decision was obtained; do not invent one.
+    If evidence materially changes, submit the revised report rather than
+    repeatedly classifying the same report to obtain a preferred verdict.
+    """
+    # Imported here to avoid a circular import (agents -> tools -> agents).
+    from agenticfactchecker.agents import decision_verdict_builder
+
+    return decision_verdict_builder().run(claim, evidence_report)
+
+
 # Head of research
 @tool
 def researcher(research_claim: str) -> str:
@@ -63,7 +110,7 @@ def critic(draft_report: str) -> str:
     return agent_builder("critic").run([HumanMessage(content=draft_report)])
 
 
-# Data finder
+# Data finder for world bank stats
 @tool
 def research_world_bank(sub_claim: str) -> str:
     """Find economic statistics relevant to ONE self-contained claim.
@@ -82,7 +129,7 @@ def research_world_bank(sub_claim: str) -> str:
     return agent_builder("world_bank").run([HumanMessage(content=sub_claim)])
 
 
-# Web News finder
+# Data finder for Web and News
 @tool
 def research_web_news(query: str) -> str:
     """Ask the web and news research agent to investigate a claim or question.

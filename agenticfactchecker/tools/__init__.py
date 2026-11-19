@@ -5,6 +5,7 @@ from .agents_as_tools import (
     research_web_news,
     research_world_bank,
     researcher,
+    decision_verdict,
 )
 from .web_news import search_web_news
 from .world_bank import (
@@ -13,7 +14,7 @@ from .world_bank import (
     list_indicators_world_bank,
 )
 
-orchestrator_tools = [researcher]
+orchestrator_tools = [researcher, decision_verdict]
 
 researcher_tools = [
     list_indicators_world_bank,
