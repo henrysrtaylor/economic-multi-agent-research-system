@@ -1,6 +1,5 @@
 """Provide prompt for decision model in decision format."""
 
-
 decision_verdict = {
     "verdict": {
         "type": "choice",

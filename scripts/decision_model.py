@@ -19,7 +19,9 @@ def main() -> None:
     model = get_required_env("DECISION_MODEL")
     payload = {
         "model": model,
-        "state": "Jim likes chasing balls and catching cats which are in mice costumes.",
+        "state": (
+            "Jim likes chasing balls and catching cats which are in mice costumes."
+        ),
         "questions": {
             "animal": {
                 "type": "choice",
@@ -42,4 +44,3 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
-    

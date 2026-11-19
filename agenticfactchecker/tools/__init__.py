@@ -2,10 +2,10 @@
 
 from .agents_as_tools import (
     critic,
+    decision_verdict,
     research_web_news,
     research_world_bank,
     researcher,
-    decision_verdict,
 )
 from .web_news import search_web_news
 from .world_bank import (

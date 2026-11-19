@@ -26,4 +26,3 @@ class DecisionVerdictAgent:
         }
         response = self.client.post("systemone", body=payload, cast_to=dict)
         return json.dumps(response["answers"]["verdict"], indent=2)
-    
