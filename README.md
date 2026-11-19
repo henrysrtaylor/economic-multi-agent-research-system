@@ -162,7 +162,7 @@ The real `.env` is ignored by Git; commit only placeholders in `.env.example`.
 | --- | --- |
 | `FOUNDRY_URL` | Foundry's OpenAI-compatible chat base URL: `https://<resource-name>.services.ai.azure.com/openai/v1/` |
 | `CHAT_MODEL` | Your deployed chat model's deployment name, shared by all agents |
-| `DECISION_MODEL` | Your decision model's deployment name, used by the standalone demo |
+| `DECISION_MODEL` | Your decision model's deployment name, used by the verdict component and standalone demo |
 | `FOUNDRY_TOKEN_SCOPE` | Shared Entra token scope for Foundry chat and decisions: `https://cognitiveservices.azure.com/.default` |
 | `WEBIQ_API_URL` | Web IQ Auto endpoint; changing to a specialized search endpoint also requires adapting the request and response format |
 | `WEBIQ_API_KEY` | Your Web IQ API key |
@@ -185,6 +185,15 @@ and request limits remain in their Python modules. The standalone decision-model
 demo reuses the Foundry URL and token scope, derives the native decision endpoint,
 and uses `DECISION_MODEL` rather than `CHAT_MODEL`.
 Run it with `uv run python scripts\decision_model.py`.
+
+The standalone verdict component can also be constructed with
+`decision_verdict_builder()` (imported from `agenticfactchecker.agents`) and called with
+`.run(claim, evidence_report)`. It sends one native decision request with the
+Python verdict rubric, without chat parameters or a tool-use loop. Supply the
+original claim and evidence-rich report without a proposed verdict. Its output
+is a JSON string containing the verdict answer, including probabilities; it does
+not independently verify sources. This builder path does not automatically add
+the component to the orchestrator's tools.
 
 ## Development
 
