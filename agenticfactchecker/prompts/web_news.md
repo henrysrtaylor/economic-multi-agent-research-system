@@ -50,4 +50,4 @@ Be brief but include enough detail for the researcher to check the evidence:
 - **Limitations:** missing dates, incomplete passages, uncertain attribution, tool failures or parts of the request not established.
 - **Sources:** the supporting URLs returned by the tool, with titles and available source dates.
 
-Do not assign Strong accept, Weak accept, Neutral, Weak reject or Strong reject. Leave the final verdict to the researcher.
+Do not assign Strong accept, Weak accept, Neutral, Weak reject or Strong reject, or supply verdict confidence scores. Return evidence to the researcher; only the decision agent assigns verdicts, when called by the orchestrator.
