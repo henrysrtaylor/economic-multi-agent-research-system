@@ -197,7 +197,7 @@ The orchestrator has both `researcher` and `decision_verdict` tools. The researc
 returns a critic-reviewed evidence report without verdicts or confidence scores.
 The orchestrator is instructed to request a separate decision for the overall
 claim and every distinct sub-claim, then present each returned category, its
-confidence and the full five-category probability distribution. It must not
+confidence and all five category probabilities under **Confidence in decision:**. It must not
 choose verdicts itself or calculate an overall result from sub-claim decisions.
 These probabilities describe the decision model's classification of the supplied
 evidence, not independently verified probabilities that the claim is true.
