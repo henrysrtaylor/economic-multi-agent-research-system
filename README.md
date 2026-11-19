@@ -192,8 +192,17 @@ The standalone verdict component can also be constructed with
 Python verdict rubric, without chat parameters or a tool-use loop. Supply the
 original claim and evidence-rich report without a proposed verdict. Its output
 is a JSON string containing the verdict answer, including probabilities; it does
-not independently verify sources. This builder path does not automatically add
-the component to the orchestrator's tools.
+not independently verify sources.
+
+The orchestrator has both `researcher` and `decision_verdict` tools. The researcher
+returns a critic-reviewed evidence report without verdicts or confidence scores.
+The orchestrator is instructed to request a separate decision for the overall
+claim and every distinct sub-claim, then present each returned category, its
+confidence and the full five-category probability distribution. It must not
+choose verdicts itself or calculate an overall result from sub-claim decisions.
+These probabilities describe the decision model's classification of the supplied
+evidence, not independently verified probabilities that the claim is true.
+This workflow is prompt-directed, not enforced by a fixed execution pipeline.
 
 ## Development
 
