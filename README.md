@@ -4,15 +4,14 @@
 
 To work on:
 
-- JEV/ Decision model? to also predict if its true or not?
-- Containerise chat and backend and MCP?
-- MCP host?
-- evaluation setup
-- frontend streamlit?
-- guardrails?
+- better final report format
 - async tool calls?
 - Better tests
-- better final report format
+- guardrails?
+- evaluation setup
+- MCP host?
+- Containerise chat and backend and MCP?
+- frontend streamlit?
 - documentation
 - add disclaimer to readme and also in cli or frontend - not responsinle for unfactual info nor controversial opionions. Use as a reasearch tool
 - disclaimer to readme and front end saying - decision based on found evidence from sources. Not vertified the original source. label based on provided infomation, indicator of confidence but should not be treated as definitive probability. Also decision models are a new space.
