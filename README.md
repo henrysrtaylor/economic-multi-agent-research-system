@@ -249,7 +249,10 @@ traces are separate from final-response screening; disable `SHOW_THINKING` in th
 agent configurations before exposing those traces to end users.
 
 Set `CONTENT_SAFETY_ENDPOINT` to an Azure AI Content Safety resource's HTTPS root
-URL (see `.env.example`). The signed-in identity needs **Cognitive Services User**
+URL (see `.env.example`). It can be the same Foundry resource when it supports
+Content Safety: use `https://<resource-name>.services.ai.azure.com`, without the
+chat `/openai/v1/` path. A standalone Content Safety resource endpoint also works.
+The signed-in identity needs **Cognitive Services User**
 or equivalent analysis permissions on that resource, and network access.
 Authentication uses `DefaultAzureCredential` with
 the required `CONTENT_SAFETY_TOKEN_SCOPE` environment variable (normally
