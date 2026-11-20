@@ -297,6 +297,30 @@ log submitted text, tokens or response bodies. Moderation rejects text over
 10,000 characters instead of silently truncating it; Prompt Shields service
 input-size limits also apply. No Azure resources are provisioned by these utilities.
 
+### Investigation tool budget
+
+`ChatConfig.MAX_TOTAL_TOOL_CALLS` sets the overall tool-call budget per chat
+investigation (default: 50). The chat scopes this allowance around the orchestrator
+run, and nested researcher, specialist, critic and decision tools share it.
+Permission checks and argument validation remain unchanged. Each permitted,
+JSON-parsed attempt consumes one slot, even if tool-schema validation or execution
+fails. Unknown tools and invalid JSON are rejected before consuming a slot.
+
+Once exhausted, the tool runner returns an explicit `[Tool Failure]` without
+executing further tools. Existing per-agent model-loop limits still apply; this
+budget does not count model calls, HTTP retries or Content Safety requests.
+The counter is a normal module-level dictionary shared by nested tools. The
+`with` block restores its previous contents when the investigation ends, including
+on exceptions (normally leaving no active budget). This supports one investigation
+at a time; concurrent requests would share the dictionary and require a different,
+request-isolated implementation. Parallel tool execution would also need
+concurrency-safe counting.
+
+For programmatic agent runs, wrap the outermost `.run(...)` call in
+`with tool_budget(ChatConfig.MAX_TOTAL_TOOL_CALLS):`, importing `tool_budget`
+from `agenticfactchecker.tools.common`. Model-requested tools invoked without
+an active budget return an explicit configuration failure.
+
 Run the configured checks with:
 
 ```powershell

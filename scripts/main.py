@@ -8,6 +8,7 @@ from langchain_core.messages import BaseMessage, HumanMessage
 
 from agenticfactchecker.agents import agent_builder
 from agenticfactchecker.chat import ChatConfig
+from agenticfactchecker.tools.common import tool_budget
 from agenticfactchecker.utils.content_safety import moderate_text, shield_prompt
 
 # Chat parameters
@@ -44,7 +45,10 @@ def main() -> None:
 
             working_messages = messages.copy()
             working_messages.append(HumanMessage(content=user_input.strip()))
-            response = orchestratoragent.run(working_messages)
+
+            # resets per investigation
+            with tool_budget(ChatConfig.MAX_TOTAL_TOOL_CALLS):
+                response = orchestratoragent.run(working_messages)
             if not response.strip():
                 raise ValueError("The agent returned an empty response.")
             if any(
