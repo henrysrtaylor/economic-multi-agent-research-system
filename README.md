@@ -162,7 +162,7 @@ The real `.env` is ignored by Git; commit only placeholders in `.env.example`.
 | `FOUNDRY_URL` | Foundry's OpenAI-compatible chat base URL: `https://<resource-name>.services.ai.azure.com/openai/v1/` |
 | `CHAT_MODEL` | Your deployed chat model's deployment name, shared by all agents |
 | `DECISION_MODEL` | Your decision model's deployment name, used by the verdict component and standalone demo |
-| `FOUNDRY_TOKEN_SCOPE` | Shared Entra token scope for Foundry chat and decisions: `https://cognitiveservices.azure.com/.default` |
+| `FOUNDRY_TOKEN_SCOPE` | Shared Entra token scope for Foundry chat and decisions: `https://ai.azure.com/.default` |
 | `WEBIQ_API_URL` | Web IQ Auto endpoint; changing to a specialized search endpoint also requires adapting the request and response format |
 | `WEBIQ_API_KEY` | Your Web IQ API key |
 | `WORLD_BANK_API_URL` | World Bank API base URL; no API key is required |
@@ -173,10 +173,16 @@ is no local-provider switch or model API-key fallback. For local development,
 run `az login` with an identity that has permission to call the deployments.
 When hosted in Azure, use an appropriately authorised managed identity.
 The client refreshes Entra tokens automatically.
+If a 401 error reports an incorrect audience (`https://ai.azure.com`), check that
+`FOUNDRY_TOKEN_SCOPE` is `https://ai.azure.com/.default` in both `.env` and any
+overriding process environment variable, then restart the application.
 
 The chat URL is not the project URL (`/api/projects/...`) or the native decision
 endpoint (`/providers/microsoft/v1/systemone`). The OpenAI client library remains
 in use for Foundry's chat API; it does not send requests to OpenAI's hosted service.
+If chat returns `Missing required query parameter: api-version`, check that
+`FOUNDRY_URL` ends in `/openai/v1/`, not `/api/projects/<project-name>`.
+This v1 chat endpoint does not require an `api-version` query parameter.
 Web IQ keeps its separate API-key authentication, and World Bank needs no key.
 
 Required settings are checked when the relevant service is used. Agent tuning
@@ -196,12 +202,23 @@ not independently verify sources.
 The orchestrator has both `researcher` and `decision_verdict` tools. The researcher
 returns a critic-reviewed evidence report without verdicts or confidence scores.
 The orchestrator is instructed to request a separate decision for the overall
-claim and every distinct sub-claim, then present each returned category, its
-confidence and all five category probabilities under **Confidence in decision:**. It must not
+claim and every distinct sub-claim, then present each returned category and its
+**Decision-model confidence**. All five category confidence values for the overall
+claim and each sub-claim appear in one shared table under **Confidence in decision:**. It must not
 choose verdicts itself or calculate an overall result from sub-claim decisions.
 These probabilities describe the decision model's classification of the supplied
 evidence, not independently verified probabilities that the claim is true.
 This workflow is prompt-directed, not enforced by a fixed execution pipeline.
+
+The final report starts with the claim and assumptions, then an **At a glance**
+summary containing the overall verdict, main finding and key caveat. The summary
+does not replace the full research. Multi-part claims get an overview table, and
+detailed findings consistently separate **Data shows**, **Interpretation** and
+**Uncertainty**, preserving all figures, explanations and local caveats.
+Historical context and limitations follow, with methods, the shared confidence
+table and sources at the end. Numbered citations refer to descriptive source
+links rather than displaying long URLs throughout the report. Layout is also
+prompt-directed; it is not enforced by a separate report renderer.
 
 ## Development
 
