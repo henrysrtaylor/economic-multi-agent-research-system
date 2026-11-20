@@ -2,29 +2,26 @@
 
 from datetime import datetime
 
-from langchain_core.messages import (
-    AIMessage,
-    HumanMessage,
-)
+import requests
+from azure.core.exceptions import AzureError
+from langchain_core.messages import BaseMessage, HumanMessage
 
 from agenticfactchecker.agents import agent_builder
 from agenticfactchecker.chat import ChatConfig
+from agenticfactchecker.utils.content_safety import moderate_text, shield_prompt
 
 # Chat parameters
 MAX_HISTORY = ChatConfig.MAX_HISTORY
 SHOW_THINKING = ChatConfig.SHOW_THINKING
 
 
-# Define agent
-current_datetime = datetime.today()
-current_month_year = current_datetime.strftime("%A, %d %B %Y")
-
-orchestratoragent = agent_builder("orchestrator", current_month_year=current_month_year)
-
-
 # Main chat loop
-def main():
-    messages = []
+def main() -> None:
+    current_month_year = datetime.today().strftime("%A, %d %B %Y")
+    orchestratoragent = agent_builder(
+        "orchestrator", current_month_year=current_month_year
+    )
+    messages: list[BaseMessage] = []
 
     print("\n\n" + "-" * 50 + "\nFact Checking Assistant\n" + "-" * 50, "\n")
     while True:
@@ -33,46 +30,49 @@ def main():
             print("\n\n" + "-" * 50 + "\nSession Ending\n" + "-" * 50, "\n")
             break
 
-        user_message = HumanMessage(content=user_input.strip())
-        messages.append(user_message)  # mutable
+        try:
+            if moderate_text(user_input)["blocked_categories"] or any(
+                shield_prompt([user_input], source="user")
+            ):
+                print(
+                    "\nAssistant:\n\tI'm sorry, I can't help with that request. "
+                    "Your conversation history is unchanged. "
+                    "Please try a different request.\n",
+                    flush=True,
+                )
+                continue
 
-        response = orchestratoragent.run(messages)
+            working_messages = messages.copy()
+            working_messages.append(HumanMessage(content=user_input.strip()))
+            response = orchestratoragent.run(working_messages)
+            if not response.strip():
+                raise ValueError("The agent returned an empty response.")
+            if any(
+                moderate_text(response[start : start + 10_000])["blocked_categories"]
+                for start in range(0, len(response), 10_000)
+            ):
+                print(
+                    "\nAssistant:\n\tI'm sorry, I can't share that response. "
+                    "Your conversation history is unchanged. "
+                    "Please try a different request.\n",
+                    flush=True,
+                )
+                continue
+        except (
+            AzureError,
+            requests.RequestException,
+            ValueError,
+            RuntimeError,
+        ):
+            print(
+                "\nAssistant:\n\tI'm sorry, I couldn't safely complete that request. "
+                "Your conversation history is unchanged. Please try again.\n",
+                flush=True,
+            )
+            continue
 
-        print(f"\nAssistant:\n\t{response}", end="", flush=True)
-        # full_reasoning = ""
-        # full_response = ""
-        # thinking_start = False
-        # for chunk in stream:
-        #     if not chunk.choices:
-        #         continue
-
-        #     delta = chunk.choices[0].delta
-        #     chunk_reasoning = None
-        #     if SHOW_THINKING:
-        #         chunk_reasoning = (
-        #             getattr(delta, "reasoning_content", None) or
-        #             getattr(delta, "reasoning", None)
-        #         )
-
-        #         # Reasoning output
-        #         if chunk_reasoning:
-        #             if not thinking_start:
-        #                 print("[THINKING] [", end="", flush=True)
-        #                 thinking_start = True
-        #             full_reasoning += chunk_reasoning
-        #             print(f"{chunk_reasoning}", end="", flush=True)
-
-        #     # Standard output chunks
-        #     if delta.content:
-        #         if thinking_start and not full_response:
-        #             print("]\n\n", end="", flush=True)
-        #         full_response += delta.content
-        #         print(delta.content, end="", flush=True)
-
-        print("\n")
-
-        messages.append(AIMessage(response))
-        messages = messages[-MAX_HISTORY:]
+        print(f"\nAssistant:\n\t{response}\n", end="", flush=True)
+        messages = working_messages[-MAX_HISTORY:]
 
 
 if __name__ == "__main__":

@@ -42,12 +42,17 @@ def search_web_news(query: str, region: str, responseFilter: list) -> str:
         last-updated timestamp when available; this is not necessarily the
         publication date. An empty list means no evidence was returned.
         Returns a '[Tool Error]' message for a missing API key or invalid
-        argument types.
+        argument types, or '[Tool Failure]' if retrieved evidence is quarantined
+        by Prompt Shields. No evidence from that search is returned when blocked.
 
     Raises:
         requests.RequestException: An HTTP request fails after any retries.
         ValueError: WEBIQ_API_URL is missing or the response is not valid JSON.
+        RuntimeError: Content Safety fails or returns incomplete screening results.
+        azure.core.exceptions.AzureError: Content Safety authentication fails.
     """
+    # Avoid the cycle: content_safety -> tools.common -> tools -> web_news.
+    from agenticfactchecker.utils.content_safety import shield_prompt
 
     api_key = os.getenv("WEBIQ_API_KEY")
 
@@ -108,4 +113,12 @@ def search_web_news(query: str, region: str, responseFilter: list) -> str:
             }
         )
 
+    texts = [json.dumps(item, ensure_ascii=False) for item in formated_data]
+    for start in range(0, len(texts), 5):
+        if any(shield_prompt(texts[start : start + 5], source="external")):
+            return (
+                "[Tool Failure]: Web/news evidence was quarantined because "
+                "Prompt Shields detected an instruction attack. "
+                "No evidence from this search was returned."
+            )
     return json.dumps(formated_data, indent=2, ensure_ascii=False)

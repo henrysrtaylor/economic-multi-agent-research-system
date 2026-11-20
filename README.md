@@ -4,9 +4,9 @@
 
 To work on:
 
+- guardrails?
 - async tool calls?
 - Better tests
-- guardrails?
 - evaluation setup
 - MCP host?
 - Containerise chat and backend and MCP?
@@ -234,8 +234,24 @@ prompt-directed; it is not enforced by a separate report renderer.
 ### Content Safety utilities
 
 `agenticfactchecker.utils.content_safety` provides standalone `moderate_text`
-and `shield_prompt` functions. They are not wired into agent loops yet and do not
-configure or replace deployment-level Foundry content filters.
+and `shield_prompt` functions. They do not configure or replace deployment-level
+Foundry content filters. The chat loop screens user input with both functions
+before adding it to history or invoking the orchestrator. Final responses are
+moderated before display, and history is committed only after the response passes.
+Responses longer than 10,000 characters are screened in consecutive chunks without
+truncating the report; chunking does not preserve full-report context for detection.
+
+The web/news tool screens complete evidence records, including their source
+metadata, in groups of up to five before returning them to the specialist agent.
+If any record is flagged, the entire search result is quarantined with an explicit
+`[Tool Failure]`, rather than silently removing selected evidence. Screening
+errors propagate to the existing tool error handler. Empty search results remain
+empty and require no screening call.
+
+Flagged input/output or screening failures stop the affected operation. The chat
+reports failures without committing the attempted conversation turn. Agent debug
+traces are separate from final-response screening; disable `SHOW_THINKING` in the
+agent configurations before exposing those traces to end users.
 
 Set `CONTENT_SAFETY_ENDPOINT` to an Azure AI Content Safety resource's HTTPS root
 URL (see `.env.example`). The signed-in identity needs **Cognitive Services User**
