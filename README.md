@@ -5,13 +5,14 @@
 To work on:
 
 - guardrails?
-- async tool calls?
-- Better tests
 - evaluation setup
+- Better tests
+- async tool calls?
 - MCP host?
 - Containerise chat and backend and MCP?
 - frontend streamlit?
 - documentation
+- tool validation between - change contracts etc
 - add disclaimer to readme and also in cli or frontend - not responsinle for unfactual info nor controversial opionions. Use as a reasearch tool
 - disclaimer to readme and front end saying - decision based on found evidence from sources. Not vertified the original source. label based on provided infomation, indicator of confidence but should not be treated as definitive probability. Also decision models are a new space.
 
@@ -26,12 +27,6 @@ To work on:
 - Foundry intergrated with hosted agents??
 - Explore patterns of message queues rather than just tool calls?
 - memory?
-
-
-Foundry content filters on supported chat deployments.
-Prompt Shields for user input and external web evidence.
-One shared tool gate for permissions, arguments and budgets.
-One report validator for evidence references and returned decisions.
 
 
 <!-- 
