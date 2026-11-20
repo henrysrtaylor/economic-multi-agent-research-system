@@ -4,7 +4,6 @@
 
 To work on:
 
-- better final report format
 - async tool calls?
 - Better tests
 - guardrails?
@@ -27,6 +26,13 @@ To work on:
 - Foundry intergrated with hosted agents??
 - Explore patterns of message queues rather than just tool calls?
 - memory?
+
+
+Foundry content filters on supported chat deployments.
+Prompt Shields for user input and external web evidence.
+One shared tool gate for permissions, arguments and budgets.
+One report validator for evidence references and returned decisions.
+
 
 <!-- 
 1. IMF Data API / DataMapper API (Best for Global Outlooks)
@@ -163,6 +169,9 @@ The real `.env` is ignored by Git; commit only placeholders in `.env.example`.
 | `CHAT_MODEL` | Your deployed chat model's deployment name, shared by all agents |
 | `DECISION_MODEL` | Your decision model's deployment name, used by the verdict component and standalone demo |
 | `FOUNDRY_TOKEN_SCOPE` | Shared Entra token scope for Foundry chat and decisions: `https://ai.azure.com/.default` |
+| `CONTENT_SAFETY_ENDPOINT` | Content Safety resource root URL for standalone moderation and Prompt Shields utilities |
+| `CONTENT_SAFETY_TOKEN_SCOPE` | Entra token scope for both Content Safety utilities: `https://cognitiveservices.azure.com/.default` |
+| `CONTENT_SAFETY_API_VERSION` | Required REST API version for moderation and Prompt Shields: `2024-09-01` |
 | `WEBIQ_API_URL` | Web IQ Auto endpoint; changing to a specialized search endpoint also requires adapting the request and response format |
 | `WEBIQ_API_KEY` | Your Web IQ API key |
 | `WORLD_BANK_API_URL` | World Bank API base URL; no API key is required |
@@ -221,6 +230,56 @@ links rather than displaying long URLs throughout the report. Layout is also
 prompt-directed; it is not enforced by a separate report renderer.
 
 ## Development
+
+### Content Safety utilities
+
+`agenticfactchecker.utils.content_safety` provides standalone `moderate_text`
+and `shield_prompt` functions. They are not wired into agent loops yet and do not
+configure or replace deployment-level Foundry content filters.
+
+Set `CONTENT_SAFETY_ENDPOINT` to an Azure AI Content Safety resource's HTTPS root
+URL (see `.env.example`). The signed-in identity needs **Cognitive Services User**
+or equivalent analysis permissions on that resource, and network access.
+Authentication uses `DefaultAzureCredential` with
+the required `CONTENT_SAFETY_TOKEN_SCOPE` environment variable (normally
+`https://cognitiveservices.azure.com/.default`), independently of
+`FOUNDRY_TOKEN_SCOPE`. There is no hard-coded scope fallback. Restart after changing
+either scope because token providers are cached. Both utilities read the required
+`CONTENT_SAFETY_API_VERSION` environment variable (`2024-09-01` in the template).
+Foundry chat uses the v1 route in `FOUNDRY_URL`; it has no `api-version` query
+parameter to configure.
+
+```python
+from agenticfactchecker.utils.content_safety import (
+    moderate_text,
+    shield_prompt,
+)
+
+moderation = moderate_text(text)
+blocked = moderation["blocked_categories"]
+user_attacks = shield_prompt([user_prompt], source="user")
+external_attacks = shield_prompt(passages, source="external")
+```
+
+Moderation checks Hate, Sexual, SelfHarm and Violence. Edit each category's value
+in `ChatConfig.CONTENT_SAFETY_THRESHOLDS` in `agenticfactchecker/chat/config.py`:
+`2` (low), `4` (medium, default), or `6` (high); a category meets the
+blocking policy at or above its threshold. Prompt Shields accepts one non-empty
+list of texts and a required source: `"user"` for user-jailbreak screening, or
+`"external"` for document-injection screening. It returns a list of attack flags
+in the same order as the input. User texts are screened individually (one request
+per text); external texts are screened together, up to five per call. No text is
+silently truncated or omitted. Results are screening signals, not
+proof of safety, accuracy or malicious intent. Callers must decide how to handle
+flagged content, including legitimate research quotations.
+
+Invalid input raises `ValueError`; authentication, network and JSON-decoding
+errors propagate from their libraries. HTTP failures and incomplete screening
+results raise `RuntimeError`, never a safe-content fallback. Requests have a
+45-second timeout, do not follow redirects or automatically retry, and do not
+log submitted text, tokens or response bodies. Moderation rejects text over
+10,000 characters instead of silently truncating it; Prompt Shields service
+input-size limits also apply. No Azure resources are provisioned by these utilities.
 
 Run the configured checks with:
 
