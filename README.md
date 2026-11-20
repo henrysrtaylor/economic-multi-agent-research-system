@@ -4,24 +4,29 @@
 
 To work on:
 
-- JEV/ Decision model? to also predict if its true or not?
-- Containerise
-- MCP host?
-- evaluation setup
-- Future trends? OECD SDMX, IMF Data API / DataMapper API or even linear reg?
 - better final report format
 - async tool calls?
 - Better tests
-- add disclaimer to readme - not responsinle for unfactual info nor controversial opionions. Use as a reasearch tool
 - guardrails?
-- memory?
+- evaluation setup
+- MCP host?
+- Containerise chat and backend and MCP?
+- frontend streamlit?
+- documentation
+- add disclaimer to readme and also in cli or frontend - not responsinle for unfactual info nor controversial opionions. Use as a reasearch tool
+- disclaimer to readme and front end saying - decision based on found evidence from sources. Not vertified the original source. label based on provided infomation, indicator of confidence but should not be treated as definitive probability. Also decision models are a new space.
+
 - change name? Economic multi agent research system? emars
 - if reject or something, any evidence what caused this? ie did migration cause NHS spending to icnrease >> NO, but here is what could have instead
+- This has happened up to now so what will happen if this trend continues based on X, Y, Z
+- Future trends? OECD SDMX, IMF Data API / DataMapper API or even linear reg?
+- Why questions also not just claims fact checking, like how or what or why
 
 ----------------------- 
 
 - Foundry intergrated with hosted agents??
 - Explore patterns of message queues rather than just tool calls?
+- memory?
 
 <!-- 
 1. IMF Data API / DataMapper API (Best for Global Outlooks)
@@ -154,18 +159,49 @@ The real `.env` is ignored by Git; commit only placeholders in `.env.example`.
 
 | Variable | Purpose |
 | --- | --- |
-| `MODEL_HOST` | `local` for an OpenAI-compatible API (including Ollama), or `azure` for Entra ID authentication |
-| `LLM_BASE_URL` | Your model provider's OpenAI-compatible API base URL |
-| `LLM_MODEL` | Model or deployment name |
-| `LLM_API_KEY` | Model provider API key; for a keyless local server, use a non-empty placeholder; Azure mode uses Entra ID instead |
+| `FOUNDRY_URL` | Foundry's OpenAI-compatible chat base URL: `https://<resource-name>.services.ai.azure.com/openai/v1/` |
+| `CHAT_MODEL` | Your deployed chat model's deployment name, shared by all agents |
+| `DECISION_MODEL` | Your decision model's deployment name, used by the verdict component and standalone demo |
+| `FOUNDRY_TOKEN_SCOPE` | Shared Entra token scope for Foundry chat and decisions: `https://cognitiveservices.azure.com/.default` |
 | `WEBIQ_API_URL` | Web IQ Auto endpoint; changing to a specialized search endpoint also requires adapting the request and response format |
 | `WEBIQ_API_KEY` | Your Web IQ API key |
 | `WORLD_BANK_API_URL` | World Bank API base URL; no API key is required |
-| `AZURE_TOKEN_SCOPE` | Token scope for your Azure deployment, used only in Azure mode |
 
-Service URLs and the Azure scope have public defaults in the template, not
-hardcoded fallbacks in Python. Required settings are checked when the relevant
-service is used. Agent tuning and request limits remain in their Python modules.
+Replace the Foundry URL and deployment placeholders with your own values. Chat
+agents use Foundry only, authenticated through `DefaultAzureCredential`; there
+is no local-provider switch or model API-key fallback. For local development,
+run `az login` with an identity that has permission to call the deployments.
+When hosted in Azure, use an appropriately authorised managed identity.
+The client refreshes Entra tokens automatically.
+
+The chat URL is not the project URL (`/api/projects/...`) or the native decision
+endpoint (`/providers/microsoft/v1/systemone`). The OpenAI client library remains
+in use for Foundry's chat API; it does not send requests to OpenAI's hosted service.
+Web IQ keeps its separate API-key authentication, and World Bank needs no key.
+
+Required settings are checked when the relevant service is used. Agent tuning
+and request limits remain in their Python modules. The standalone decision-model
+demo reuses the Foundry URL and token scope, derives the native decision endpoint,
+and uses `DECISION_MODEL` rather than `CHAT_MODEL`.
+Run it with `uv run python scripts\decision_model.py`.
+
+The standalone verdict component can also be constructed with
+`decision_verdict_builder()` (imported from `agenticfactchecker.agents`) and called with
+`.run(claim, evidence_report)`. It sends one native decision request with the
+Python verdict rubric, without chat parameters or a tool-use loop. Supply the
+original claim and evidence-rich report without a proposed verdict. Its output
+is a JSON string containing the verdict answer, including probabilities; it does
+not independently verify sources.
+
+The orchestrator has both `researcher` and `decision_verdict` tools. The researcher
+returns a critic-reviewed evidence report without verdicts or confidence scores.
+The orchestrator is instructed to request a separate decision for the overall
+claim and every distinct sub-claim, then present each returned category, its
+confidence and all five category probabilities under **Confidence in decision:**. It must not
+choose verdicts itself or calculate an overall result from sub-claim decisions.
+These probabilities describe the decision model's classification of the supplied
+evidence, not independently verified probabilities that the claim is true.
+This workflow is prompt-directed, not enforced by a fixed execution pipeline.
 
 ## Development
 

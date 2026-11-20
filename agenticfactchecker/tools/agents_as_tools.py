@@ -4,10 +4,62 @@ from langchain_core.messages import HumanMessage
 from langchain_core.tools import tool
 
 
+# Decision model. Evaluates evidence and provides probability.
+@tool
+def decision_verdict(claim: str, evidence_report: str) -> str:
+    """Assign an evidence-based verdict to a claim after research and review.
+
+    Use after the researcher has gathered evidence and addressed material critic
+    feedback. This tool classifies the supplied evidence; it does not search,
+    open source URLs, verify source authenticity or provide written reasoning.
+    Do not use it as a substitute for research or to resolve a clarification
+    request or failed research call.
+
+    The orchestrator must call this separately for the overall claim and every
+    distinct sub-claim, using the full reviewed report for each. Present the
+    returned choice, its probability and all five category probabilities for
+    each target. Do not infer the overall result from sub-claim results.
+
+    The decision model cannot see the conversation or previous tool results.
+    Send the complete claim and a self-contained evidence report. Remove proposed
+    verdicts and verdict probabilities from the report to reduce anchoring, but
+    preserve the findings, analysis, conflicting evidence and limitations.
+    Do not selectively omit evidence to encourage a particular verdict.
+
+    Args:
+        claim: The original claim written in full, including its subject,
+            countries, period and any user clarification. Preserve qualifiers
+            such as 'always', 'significantly' or 'caused'; do not weaken the
+            claim to fit the evidence.
+        evidence_report: The research findings and analysis without a proposed
+            verdict. Include figures with units, countries, years, indicators
+            and providers; reported statements with attribution and relevant
+            passages; supporting source URLs and available dates; calculations,
+            assumptions, methodology caveats, contradictions and missing data.
+            Label estimates, proxies and unavailable metadata explicitly.
+
+    Returns:
+        A JSON string containing the decision answer: a choice from Strong
+        accept, Weak accept, Neutral, Weak reject or Strong reject, with the
+        model's probabilities for the options. These describe classification
+        of the supplied evidence, not independently verified probabilities that
+        the claim is true. Neutral can reflect insufficient or conflicting
+        evidence. The response is not a new source or an explanation.
+
+    If the call fails, report that no decision was obtained; do not invent one.
+    If evidence materially changes, submit the revised report rather than
+    repeatedly classifying the same report to obtain a preferred verdict.
+    """
+    # Imported here to avoid a circular import (agents -> tools -> agents).
+    from agenticfactchecker.agents import decision_verdict_builder
+
+    return decision_verdict_builder().run(claim, evidence_report)
+
+
 # Head of research
 @tool
 def researcher(research_claim: str) -> str:
-    """Research a claim and report how well the evidence supports it.
+    """Research a claim and return reviewed evidence without verdicts.
 
     Pass the whole claim, even if it has several parts (for example "the UK
     economy is bigger than Finland's and growing faster"). The researcher splits
@@ -23,9 +75,11 @@ def researcher(research_claim: str) -> str:
         research_claim: The claim to test, written so it makes sense on its own.
 
     Returns:
-        A report with an overall verdict (Strong accept, Weak accept, Neutral,
-        Weak reject or Strong reject), a verdict and the evidence for each part,
-        counter-views and limitations, and sources. If the claim is too vague to
+        A reviewed evidence report with the complete claim, identified
+        sub-claims, their logical relationships, source-linked findings,
+        counter-views, limitations and assumptions. It contains no verdicts or
+        confidence scores. The orchestrator must call decision_verdict for the
+        overall claim and every distinct sub-claim. If the claim is too vague to
         test, it returns "NEEDS CLARIFICATION: <question>"; ask the user that
         question and call it again with their answer.
     """
@@ -40,22 +94,24 @@ def researcher(research_claim: str) -> str:
 def critic(draft_report: str) -> str:
     """Review a draft research report and return its weaknesses.
 
-    Send the complete draft: the claim, each sub-claim with its verdict, and the
+    Send the complete draft: the claim, each identified sub-claim, and the
     figures with country, year, unit, indicator and provider. The critic has no
     tools and sees only what you send, so anything left out can't be reviewed.
 
     Call it at least once for every report, and again after you revise the draft
-    until it raises nothing material. Its points are things to check, not facts:
-    run the checks that matter, and change the verdict where the evidence doesn't
-    support it. Keep any point you can't resolve for the report's limitations.
+    when material evidence or analysis changes, up to three calls total.
+    Its points are things to check, not facts: run the checks that matter and
+    correct unsupported analysis. Keep unresolved points in the limitations.
+    Neither the researcher nor the critic assigns verdicts or confidence scores.
 
     Args:
-        draft_report: The full draft report, including its evidence and verdicts.
+        draft_report: The full evidence report, including sources and caveats,
+            without proposed verdicts or confidence scores.
 
     Returns:
         Up to five issues, each with why it matters and a check to run, and a
-        closing line on whether the verdict looks too strong, about right or too
-        weak. Or says the draft has no material problems.
+        closing line on readiness for the decision agent or material unresolved
+        issues. Or says the draft has no material problems.
     """
     # Imported here to avoid a circular import (agents -> tools -> agents).
     from agenticfactchecker.agents import agent_builder
@@ -63,7 +119,7 @@ def critic(draft_report: str) -> str:
     return agent_builder("critic").run([HumanMessage(content=draft_report)])
 
 
-# Data finder
+# Data finder for world bank stats
 @tool
 def research_world_bank(sub_claim: str) -> str:
     """Find economic statistics relevant to ONE self-contained claim.
@@ -82,7 +138,7 @@ def research_world_bank(sub_claim: str) -> str:
     return agent_builder("world_bank").run([HumanMessage(content=sub_claim)])
 
 
-# Web News finder
+# Data finder for Web and News
 @tool
 def research_web_news(query: str) -> str:
     """Ask the web and news research agent to investigate a claim or question.
