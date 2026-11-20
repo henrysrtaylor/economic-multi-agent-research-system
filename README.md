@@ -4,15 +4,15 @@
 
 To work on:
 
-- better final report format
-- async tool calls?
-- Better tests
 - guardrails?
 - evaluation setup
+- Better tests
+- async tool calls?
 - MCP host?
 - Containerise chat and backend and MCP?
 - frontend streamlit?
 - documentation
+- tool validation between - change contracts etc
 - add disclaimer to readme and also in cli or frontend - not responsinle for unfactual info nor controversial opionions. Use as a reasearch tool
 - disclaimer to readme and front end saying - decision based on found evidence from sources. Not vertified the original source. label based on provided infomation, indicator of confidence but should not be treated as definitive probability. Also decision models are a new space.
 
@@ -27,6 +27,7 @@ To work on:
 - Foundry intergrated with hosted agents??
 - Explore patterns of message queues rather than just tool calls?
 - memory?
+
 
 <!-- 
 1. IMF Data API / DataMapper API (Best for Global Outlooks)
@@ -163,6 +164,9 @@ The real `.env` is ignored by Git; commit only placeholders in `.env.example`.
 | `CHAT_MODEL` | Your deployed chat model's deployment name, shared by all agents |
 | `DECISION_MODEL` | Your decision model's deployment name, used by the verdict component and standalone demo |
 | `FOUNDRY_TOKEN_SCOPE` | Shared Entra token scope for Foundry chat and decisions: `https://ai.azure.com/.default` |
+| `CONTENT_SAFETY_ENDPOINT` | Content Safety resource root URL for standalone moderation and Prompt Shields utilities |
+| `CONTENT_SAFETY_TOKEN_SCOPE` | Entra token scope for both Content Safety utilities: `https://cognitiveservices.azure.com/.default` |
+| `CONTENT_SAFETY_API_VERSION` | Required REST API version for moderation and Prompt Shields: `2024-09-01` |
 | `WEBIQ_API_URL` | Web IQ Auto endpoint; changing to a specialized search endpoint also requires adapting the request and response format |
 | `WEBIQ_API_KEY` | Your Web IQ API key |
 | `WORLD_BANK_API_URL` | World Bank API base URL; no API key is required |
@@ -221,6 +225,99 @@ links rather than displaying long URLs throughout the report. Layout is also
 prompt-directed; it is not enforced by a separate report renderer.
 
 ## Development
+
+### Content Safety utilities
+
+`agenticfactchecker.utils.content_safety` provides standalone `moderate_text`
+and `shield_prompt` functions. They do not configure or replace deployment-level
+Foundry content filters. The chat loop screens user input with both functions
+before adding it to history or invoking the orchestrator. Final responses are
+moderated before display, and history is committed only after the response passes.
+Responses longer than 10,000 characters are screened in consecutive chunks without
+truncating the report; chunking does not preserve full-report context for detection.
+
+The web/news tool screens complete evidence records, including their source
+metadata, in groups of up to five before returning them to the specialist agent.
+If any record is flagged, the entire search result is quarantined with an explicit
+`[Tool Failure]`, rather than silently removing selected evidence. Screening
+errors propagate to the existing tool error handler. Empty search results remain
+empty and require no screening call.
+
+Flagged input/output or screening failures stop the affected operation. The chat
+reports failures without committing the attempted conversation turn. Agent debug
+traces are separate from final-response screening; disable `SHOW_THINKING` in the
+agent configurations before exposing those traces to end users.
+
+Set `CONTENT_SAFETY_ENDPOINT` to an Azure AI Content Safety resource's HTTPS root
+URL (see `.env.example`). It can be the same Foundry resource when it supports
+Content Safety: use `https://<resource-name>.services.ai.azure.com`, without the
+chat `/openai/v1/` path. A standalone Content Safety resource endpoint also works.
+The signed-in identity needs **Cognitive Services User**
+or equivalent analysis permissions on that resource, and network access.
+Authentication uses `DefaultAzureCredential` with
+the required `CONTENT_SAFETY_TOKEN_SCOPE` environment variable (normally
+`https://cognitiveservices.azure.com/.default`), independently of
+`FOUNDRY_TOKEN_SCOPE`. There is no hard-coded scope fallback. Restart after changing
+either scope because token providers are cached. Both utilities read the required
+`CONTENT_SAFETY_API_VERSION` environment variable (`2024-09-01` in the template).
+Foundry chat uses the v1 route in `FOUNDRY_URL`; it has no `api-version` query
+parameter to configure.
+
+```python
+from agenticfactchecker.utils.content_safety import (
+    moderate_text,
+    shield_prompt,
+)
+
+moderation = moderate_text(text)
+blocked = moderation["blocked_categories"]
+user_attacks = shield_prompt([user_prompt], source="user")
+external_attacks = shield_prompt(passages, source="external")
+```
+
+Moderation checks Hate, Sexual, SelfHarm and Violence. Edit each category's value
+in `ChatConfig.CONTENT_SAFETY_THRESHOLDS` in `agenticfactchecker/chat/config.py`:
+`2` (low), `4` (medium, default), or `6` (high); a category meets the
+blocking policy at or above its threshold. Prompt Shields accepts one non-empty
+list of texts and a required source: `"user"` for user-jailbreak screening, or
+`"external"` for document-injection screening. It returns a list of attack flags
+in the same order as the input. User texts are screened individually (one request
+per text); external texts are screened together, up to five per call. No text is
+silently truncated or omitted. Results are screening signals, not
+proof of safety, accuracy or malicious intent. Callers must decide how to handle
+flagged content, including legitimate research quotations.
+
+Invalid input raises `ValueError`; authentication, network and JSON-decoding
+errors propagate from their libraries. HTTP failures and incomplete screening
+results raise `RuntimeError`, never a safe-content fallback. Requests have a
+45-second timeout, do not follow redirects or automatically retry, and do not
+log submitted text, tokens or response bodies. Moderation rejects text over
+10,000 characters instead of silently truncating it; Prompt Shields service
+input-size limits also apply. No Azure resources are provisioned by these utilities.
+
+### Investigation tool budget
+
+`ChatConfig.MAX_TOTAL_TOOL_CALLS` sets the overall tool-call budget per chat
+investigation (default: 50). The chat scopes this allowance around the orchestrator
+run, and nested researcher, specialist, critic and decision tools share it.
+Permission checks and argument validation remain unchanged. Each permitted,
+JSON-parsed attempt consumes one slot, even if tool-schema validation or execution
+fails. Unknown tools and invalid JSON are rejected before consuming a slot.
+
+Once exhausted, the tool runner returns an explicit `[Tool Failure]` without
+executing further tools. Existing per-agent model-loop limits still apply; this
+budget does not count model calls, HTTP retries or Content Safety requests.
+The counter is a normal module-level dictionary shared by nested tools. The
+`with` block restores its previous contents when the investigation ends, including
+on exceptions (normally leaving no active budget). This supports one investigation
+at a time; concurrent requests would share the dictionary and require a different,
+request-isolated implementation. Parallel tool execution would also need
+concurrency-safe counting.
+
+For programmatic agent runs, wrap the outermost `.run(...)` call in
+`with tool_budget(ChatConfig.MAX_TOTAL_TOOL_CALLS):`, importing `tool_budget`
+from `agenticfactchecker.tools.common`. Model-requested tools invoked without
+an active budget return an explicit configuration failure.
 
 Run the configured checks with:
 

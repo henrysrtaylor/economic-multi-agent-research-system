@@ -10,6 +10,7 @@ dependencies = [
     "openai>=1.88.0",
     "python-dotenv>=1.1.0",
     "azure-identity>=1.23.0",
+    "requests>=2.34.2",
 ]
 
 [build-system]

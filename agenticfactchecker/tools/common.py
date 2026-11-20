@@ -2,6 +2,8 @@
 
 import json
 import os
+from collections.abc import Generator
+from contextlib import contextmanager
 
 import requests
 from dotenv import load_dotenv
@@ -10,6 +12,20 @@ load_dotenv()
 
 TOOL_ATTEMPTS = 2
 REQUEST_TIMEOUT = 45
+_tool_budget: dict[str, int] = {}
+
+
+@contextmanager
+def tool_budget(limit: int) -> Generator[None]:
+    """Share one tool allowance across an investigation and its nested agents."""
+    if type(limit) is not int or limit <= 0:
+        raise ValueError("The investigation tool budget must be a positive integer.")
+    previous_budget = _tool_budget.copy()
+    _tool_budget["remaining"] = limit
+    try:
+        yield
+    finally:
+        _tool_budget.clear()
 
 
 def get_required_env(name: str) -> str:
@@ -79,6 +95,11 @@ def run_tool_call(call, tools_by_name: dict) -> str:
                 f"[Tool Failure]: Unknown tool. Available tools: {list(tools_by_name)}"
             )
         arguments = parse_tool_arguments(call.function.arguments)
+        if not _tool_budget:
+            return "[Tool Failure]: No investigation tool budget was configured."
+        if _tool_budget["remaining"] <= 0:
+            return "[Tool Failure]: Investigation tool-call budget exhausted."
+        _tool_budget["remaining"] -= 1
         return str(tool.invoke(arguments))
 
     except Exception as e:  # if cannot read args or other exceptions
