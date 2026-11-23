@@ -235,6 +235,14 @@ moderated before display, and history is committed only after the response passe
 Responses longer than 10,000 characters are screened in consecutive chunks without
 truncating the report; chunking does not preserve full-report context for detection.
 
+`chat_logic(user_input, messages, orchestratoragent)` in
+[scripts/main.py](scripts/main.py) runs one screened investigation without console
+input or output of its own. It returns the response and bounded updated history
+only after screening passes, leaving the supplied history unchanged.
+Blocked content raises `ChatBlockedError`; other errors propagate to the caller.
+The CLI retains agent setup, prompts and error display. Agent debug printing is
+unchanged; this extraction does not add an HTTP endpoint or execution tracing.
+
 The web/news tool screens complete evidence records, including their source
 metadata, in groups of up to five before returning them to the specialist agent.
 If any record is flagged, the entire search result is quarantined with an explicit
