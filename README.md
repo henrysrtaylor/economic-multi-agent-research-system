@@ -4,7 +4,6 @@
 
 To work on:
 
-- guardrails?
 - evaluation setup
 - Better tests
 - async tool calls?
