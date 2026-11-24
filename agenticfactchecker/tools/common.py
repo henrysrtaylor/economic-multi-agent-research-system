@@ -20,7 +20,6 @@ def tool_budget(limit: int) -> Generator[None]:
     """Share one tool allowance across an investigation and its nested agents."""
     if type(limit) is not int or limit <= 0:
         raise ValueError("The investigation tool budget must be a positive integer.")
-    previous_budget = _tool_budget.copy()
     _tool_budget["remaining"] = limit
     try:
         yield

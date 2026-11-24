@@ -270,7 +270,8 @@ explicitly approved.
 - Expose investigation execution through a chat endpoint; make the existing
   chat interface use it.
 - Preserve screening, conversation handling and tool-budget behaviour in the
-  backend. Initially serialize investigations because the budget is shared.
+  backend. For personal use, run one investigation at a time without locking;
+  concurrent requests require isolated budgets and protected history updates.
 
 ### 2. Opt-in, request-scoped execution trace
 

@@ -225,6 +225,45 @@ prompt-directed; it is not enforced by a separate report renderer.
 
 ## Development
 
+### Local backend and console frontend
+
+Start the backend from the repository root:
+
+```powershell
+uv run uvicorn scripts.backend:app --host 127.0.0.1 --port 8000 --workers 1
+```
+
+In another terminal, start the frontend:
+
+```powershell
+uv run python scripts\frontend.py
+```
+
+The frontend sends `POST /chat` with `{"message": "Your claim"}`. The backend
+returns `{"response": "...", "conversation_id": "..."}`. Supply that ID on
+subsequent requests to continue the conversation; omit it to start a new one.
+Interactive API documentation is available at `http://127.0.0.1:8000/docs`.
+Enter `exit` or `quit` to close the frontend.
+
+The frontend displays conversational assistant messages for failures, not HTTP
+codes or backend error details. Failed requests do not change the frontend's
+conversation ID.
+
+The backend owns screening, agent execution, tool budgets and full conversation
+history. This personal-use backend assumes one investigation at a time; requests
+are not locked or queued. Do not send overlapping requests because the tool
+budget and conversation updates are not concurrency-safe. History is
+in memory, lost on restart, and requires a single worker. Unknown conversation
+IDs return 404, blocked content returns 403, invalid requests return 422 and
+handled investigation failures return 503. Failed turns do not commit history.
+Input messages must contain 1-10,000 characters after trimming.
+
+This is an unauthenticated local development API: conversation IDs are not
+authorization. Keep it bound to loopback; authentication, persistence, history
+retrieval, streaming and evaluation tracing are not implemented. The console
+waits for the final response without a client timeout because investigations
+can be long-running.
+
 ### Content Safety utilities
 
 `agenticfactchecker.utils.content_safety` provides standalone `moderate_text`
@@ -236,13 +275,14 @@ Responses longer than 10,000 characters are screened in consecutive chunks witho
 truncating the report; chunking does not preserve full-report context for detection.
 
 `chat_logic(user_input, messages, orchestratoragent)` in
-[scripts/main.py](scripts/main.py) runs one screened investigation without console
+[chat/pipeline.py](agenticfactchecker/chat/pipeline.py) runs one screened investigation without console
 input or output of its own. It returns the response and bounded updated history
 only after screening passes, leaving the supplied history unchanged.
 Blocked content raises `ChatBlockedError`; other errors propagate to the caller.
-The CLI retains agent setup, prompts and error display. Agents do not print
+The backend handles agent setup; the CLI only sends messages and displays
+responses or errors. Agents do not print
 reasoning or tool-call progress; reasoning tags are still removed from answers.
-This extraction does not add an HTTP endpoint or execution tracing.
+Execution tracing is not implemented.
 
 The web/news tool screens complete evidence records, including their source
 metadata, in groups of up to five before returning them to the specialist agent.
