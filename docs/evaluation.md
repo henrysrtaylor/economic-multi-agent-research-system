@@ -273,7 +273,27 @@ explicitly approved.
   backend. For personal use, run one investigation at a time without locking;
   concurrent requests require isolated budgets and protected history updates.
 
-### 2. Opt-in, request-scoped execution trace
+### 2. Live progress and cooperative cancellation
+
+- Emit request-scoped execution events for agent/tool starts, completions and
+  failures, including nested calls. Display safe step messages, not raw model
+  reasoning, sensitive arguments or unscreened tool results.
+- Run the investigation in a worker thread and forward events through a
+  request-specific queue. Stream them from FastAPI using SSE framing; have the
+  frontend consume the POST response incrementally.
+- Send the final response only after screening passes and history is committed.
+  Failures after streaming starts use explicit error events rather than a new
+  HTTP status.
+- On frontend disconnect, signal cancellation. Allow the current external
+  request to finish, but check cancellation before subsequent model/tool calls,
+  nested agent execution and retries, including client-library retries.
+  Do not forcefully terminate the worker thread.
+- Stop cancelled investigations without committing the incomplete turn.
+  Check cancellation before history commit and clean up the worker and queue.
+  Cancellation detected after commit cannot undo a completed turn.
+- Use the same execution-event source for live progress and the trace in step 3.
+
+### 3. Opt-in, request-scoped execution trace
 
 - Add `include_trace`, defaulting to `false`, to return a structured,
   request-isolated trace, including on failures where possible.
@@ -303,13 +323,11 @@ Emit progress messages from actual stage/call events and record them in the
 trace, not from raw model reasoning. The final-return endpoint cannot display
 these steps live on its own.
 
-Investigate opt-in streaming of safe progress to the frontend, for example
-through a callback locally or SSE over HTTP. Display execution progress rather
-than provider reasoning. Feed both trace collection and live progress from the same event
-source; do not repeatedly poll the accumulated trace or expose detailed trace
-payloads. Keep final-response screening and history commit rules unchanged.
+Feed trace collection from the execution events introduced in step 2. Do not
+repeatedly poll the accumulated trace or expose detailed trace payloads to the
+progress display. Keep final-response screening and history commit rules unchanged.
 
-### 3. Evaluation runner script
+### 4. Evaluation runner script
 
 - Load JSONL cases and call the same endpoint with `include_trace: true`,
   preserving multi-turn history.
@@ -322,7 +340,7 @@ payloads. Keep final-response screening and history commit rules unchanged.
 Use one investigation path for chat and evaluation. No separate evaluation
 service or UI is needed.
 
-### 4. Local evaluation storage
+### 5. Local evaluation storage
 
 Use a local `eval` directory with versioned datasets and separate run outputs:
 

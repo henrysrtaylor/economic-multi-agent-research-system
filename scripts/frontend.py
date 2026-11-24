@@ -1,8 +1,15 @@
 """Console frontend for the local chat API."""
 
-import requests
+import os
 
-CHAT_ENDPOINT = "http://127.0.0.1:8000/chat"
+import requests
+from dotenv import load_dotenv
+
+load_dotenv()
+
+BACKEND_HOST = os.environ["BACKEND_HOST"]
+BACKEND_PORT = int(os.environ["BACKEND_PORT"])
+CHAT_ENDPOINT = f"http://{BACKEND_HOST}:{BACKEND_PORT}/chat"
 HTTP_ERROR_MESSAGES = {
     403: "I'm sorry, I can't help with that request.",
     404: (

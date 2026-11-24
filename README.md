@@ -159,6 +159,8 @@ The real `.env` is ignored by Git; commit only placeholders in `.env.example`.
 
 | Variable | Purpose |
 | --- | --- |
+| `BACKEND_HOST` | Local backend bind address and frontend destination; use `127.0.0.1` for local-only access |
+| `BACKEND_PORT` | Local backend port, shared by backend startup and the frontend |
 | `FOUNDRY_URL` | Foundry's OpenAI-compatible chat base URL: `https://<resource-name>.services.ai.azure.com/openai/v1/` |
 | `CHAT_MODEL` | Your deployed chat model's deployment name, shared by all agents |
 | `DECISION_MODEL` | Your decision model's deployment name, used by the verdict component and standalone demo |
@@ -230,7 +232,7 @@ prompt-directed; it is not enforced by a separate report renderer.
 Start the backend from the repository root:
 
 ```powershell
-uv run uvicorn scripts.backend:app --host 127.0.0.1 --port 8000 --workers 1
+uv run --no-sync python scripts\backend.py
 ```
 
 In another terminal, start the frontend:
@@ -244,6 +246,12 @@ returns `{"response": "...", "conversation_id": "..."}`. Supply that ID on
 subsequent requests to continue the conversation; omit it to start a new one.
 Interactive API documentation is available at `http://127.0.0.1:8000/docs`.
 Enter `exit` or `quit` to close the frontend.
+
+Both scripts load `BACKEND_HOST` and `BACKEND_PORT` from `.env`; existing process
+environment variables take precedence. Restart both after changing them.
+The API documentation URL above assumes the example settings
+(`127.0.0.1:8000`). Start the backend through its Python script to use these
+settings; a direct Uvicorn CLI invocation uses its own host/port options.
 
 The frontend displays conversational assistant messages for failures, not HTTP
 codes or backend error details. Failed requests do not change the frontend's
