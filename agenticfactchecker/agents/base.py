@@ -14,13 +14,16 @@ from openai import OpenAI
 from agenticfactchecker.tools.common import parse_tool_arguments, run_tool_call
 
 if TYPE_CHECKING:  # imported for type checkers only
+    from openai.types.chat import ChatCompletionMessage, ChatCompletionMessageToolCall
     from openai.types.chat.chat_completion import Choice
 
 THINK_BLOCK = re.compile(r"<think>(.*?)</think>", re.DOTALL)
 
 
-def split_reasoning(reply) -> tuple[str, str]:
-    """Return (reasoning, answer) from a model reply.
+def split_response(
+    reply: ChatCompletionMessage,
+) -> tuple[list[ChatCompletionMessageToolCall], str, str]:
+    """Return (tool_calls, reasoning, content) from a model reply.
 
     Reasoning comes from a separate field if the provider sends one, and from
     <think>...</think> tags in the content otherwise. Tags are removed from the answer.
@@ -46,7 +49,7 @@ def split_reasoning(reply) -> tuple[str, str]:
         parts.append(tail)
 
     reasoning = "\n".join(p.strip() for p in [field, *parts] if p.strip())
-    return reasoning, content.strip()
+    return reply.tool_calls or [], reasoning, content.strip()
 
 
 class BaseAgent:
@@ -62,7 +65,6 @@ class BaseAgent:
         reasoning_effort: str,
         max_tokens: int,
         max_loop_model_calls: int,
-        show_thinking: bool = False,
     ):
         self.client = client
         self.model = model
@@ -71,8 +73,6 @@ class BaseAgent:
         self.reasoning_effort = reasoning_effort
         self.max_tokens = max_tokens
         self.max_loop_model_calls = max_loop_model_calls
-        # Print the agent's thinking and tool calls as it runs.
-        self.show_thinking = show_thinking
 
         # tool_schemas: sent to model so it knows which tools exist
         # tools_by_name: lookup to find the python function when
@@ -98,14 +98,6 @@ class BaseAgent:
         )
         return completion.choices[0]
 
-    def _show_step(self, reasoning: str, calls: list) -> None:
-        """Print the agent's thinking and the tools it is calling."""
-        name = type(self).__name__
-        if reasoning:
-            print(f"\n[{name} thinking] {reasoning}")
-        if calls:
-            print(f"[{name} calling] {', '.join(c.function.name for c in calls)}")
-
     def run(self, messages: list) -> str:
         """Run the agent loop until the model answers without tool calls or
         max_loop_model_calls model calls have been made.
@@ -113,12 +105,7 @@ class BaseAgent:
 
         for _ in range(self.max_loop_model_calls):
             choice = self._call_model(messages)
-            reply = choice.message
-            calls = reply.tool_calls or []
-            reasoning, content = split_reasoning(reply)
-
-            if self.show_thinking:  # before any return, so the final step is shown
-                self._show_step(reasoning, calls)
+            calls, _, content = split_response(choice.message)
 
             # if finish is due to token limits
             if choice.finish_reason == "length":

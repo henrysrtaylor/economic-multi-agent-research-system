@@ -24,7 +24,6 @@ class OrchestratorConfig:
     REASONING_EFFORT = "low"
     MAX_TOKENS = 10000  # each time the LLM is called in the loop.
     MAX_LOOP_MODEL_CALLS = 8  # model calls per run, including the final answer
-    SHOW_THINKING = True  # print thinking and tool calls as the agent runs
 
     # Client parameters
     TIMEOUT = None
@@ -59,7 +58,6 @@ class ResearcherConfig:
     REASONING_EFFORT = "high"
     MAX_TOKENS = 16000  # each time the LLM is called in the loop.
     MAX_LOOP_MODEL_CALLS = 20  # model calls per run, including the final answer
-    SHOW_THINKING = True  # print thinking and tool calls as the agent runs
 
     # Client parameters
     TIMEOUT = None
@@ -80,7 +78,6 @@ class CriticConfig:
     REASONING_EFFORT = "medium"
     MAX_TOKENS = 3000  # each time the LLM is called in the loop.
     MAX_LOOP_MODEL_CALLS = 1  # no tools, so one call produces the review
-    SHOW_THINKING = True  # print thinking and tool calls as the agent runs
 
     # Client parameters
     TIMEOUT = None
@@ -101,7 +98,6 @@ class WorldBankConfig:
     REASONING_EFFORT = "low"
     MAX_TOKENS = 1000  # each time the LLM is called in the loop.
     MAX_LOOP_MODEL_CALLS = 10  # model calls per run, including the final answer
-    SHOW_THINKING = True  # print thinking and tool calls as the agent runs
 
     # Client parameters
     TIMEOUT = None
@@ -122,7 +118,6 @@ class WebNewsConfig:
     REASONING_EFFORT = "low"
     MAX_TOKENS = 2000  # each time the LLM is called in the loop.
     MAX_LOOP_MODEL_CALLS = 10  # model calls per run, including the final answer
-    SHOW_THINKING = True  # print thinking and tool calls as the agent runs
 
     # Client parameters
     TIMEOUT = None

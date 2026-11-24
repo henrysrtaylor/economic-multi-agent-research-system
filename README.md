@@ -240,8 +240,9 @@ truncating the report; chunking does not preserve full-report context for detect
 input or output of its own. It returns the response and bounded updated history
 only after screening passes, leaving the supplied history unchanged.
 Blocked content raises `ChatBlockedError`; other errors propagate to the caller.
-The CLI retains agent setup, prompts and error display. Agent debug printing is
-unchanged; this extraction does not add an HTTP endpoint or execution tracing.
+The CLI retains agent setup, prompts and error display. Agents do not print
+reasoning or tool-call progress; reasoning tags are still removed from answers.
+This extraction does not add an HTTP endpoint or execution tracing.
 
 The web/news tool screens complete evidence records, including their source
 metadata, in groups of up to five before returning them to the specialist agent.
@@ -251,9 +252,8 @@ errors propagate to the existing tool error handler. Empty search results remain
 empty and require no screening call.
 
 Flagged input/output or screening failures stop the affected operation. The chat
-reports failures without committing the attempted conversation turn. Agent debug
-traces are separate from final-response screening; disable `SHOW_THINKING` in the
-agent configurations before exposing those traces to end users.
+reports failures without committing the attempted conversation turn. Any future
+progress display should use safe execution-status events, not raw model reasoning.
 
 Set `CONTENT_SAFETY_ENDPOINT` to an Azure AI Content Safety resource's HTTPS root
 URL (see `.env.example`). It can be the same Foundry resource when it supports

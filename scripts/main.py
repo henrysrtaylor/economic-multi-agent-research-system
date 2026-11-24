@@ -14,7 +14,6 @@ from agenticfactchecker.utils.content_safety import moderate_text, shield_prompt
 
 # Chat parameters
 MAX_HISTORY = ChatConfig.MAX_HISTORY
-SHOW_THINKING = ChatConfig.SHOW_THINKING
 
 
 class ChatBlockedError(ValueError):
@@ -59,9 +58,6 @@ def main() -> None:
     print("\n\n" + "-" * 50 + "\nFact Checking Assistant\n" + "-" * 50, "\n")
     while True:
         user_input = input("User:\n\t")
-        if user_input in ("exit", "quit"):
-            print("\n\n" + "-" * 50 + "\nSession Ending\n" + "-" * 50, "\n")
-            break
 
         try:
             response, working_messages = chat_logic(

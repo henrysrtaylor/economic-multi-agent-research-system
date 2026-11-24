@@ -265,6 +265,8 @@ explicitly approved.
 
 ### 1. Local FastAPI backend
 
+- Keep raw reasoning/debug printing out of backend execution, including nested
+  agents. Initially show a simple waiting indicator.
 - Expose investigation execution through a chat endpoint; make the existing
   chat interface use it.
 - Preserve screening, conversation handling and tool-budget behaviour in the
@@ -287,6 +289,7 @@ observable execution, not internal model reasoning.
 | Response | Final user-facing report or explicit failure. |
 | Calls | Unique call ID, parent call ID, kind (`agent` or `tool`), component name, inputs/arguments, returned output, status, start/end timestamps and elapsed duration. |
 | Errors | Failed call ID or request-level failure, error category and a safe diagnostic message. Preserve explicit tool-error/failure outcomes even when a wrapper returns normally. |
+| Progress | Ordered execution-status events with timestamp, related call ID and a short safe message such as "Researching World Bank data" or "Reviewing the evidence". |
 
 Use parent IDs to reconstruct caller relationships and preserve all nested
 calls, including the researcher, specialists, critic and decision component.
@@ -294,6 +297,16 @@ Capture actual researcher and decision arguments, decision responses, source
 tool results and the final report without silently truncating evaluation
 content. Use monotonic elapsed durations for timing and UTC timestamps for
 inspection. Keep unavailable fields explicit on interrupted runs.
+
+Emit progress messages from actual stage/call events and record them in the
+trace, not from raw model reasoning. The final-return endpoint cannot display
+these steps live on its own.
+
+Investigate opt-in streaming of safe progress to the frontend, for example
+through a callback locally or SSE over HTTP. Display execution progress rather
+than provider reasoning. Feed both trace collection and live progress from the same event
+source; do not repeatedly poll the accumulated trace or expose detailed trace
+payloads. Keep final-response screening and history commit rules unchanged.
 
 ### 3. Evaluation runner script
 
