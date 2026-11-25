@@ -2,8 +2,7 @@
 
 import json
 import os
-from collections.abc import Generator
-from contextlib import contextmanager
+from contextvars import ContextVar
 
 import requests
 from dotenv import load_dotenv
@@ -12,35 +11,8 @@ load_dotenv()
 
 TOOL_ATTEMPTS = 2
 REQUEST_TIMEOUT = 45
-_tool_budget: dict[str, int] = {}
-
-
-@contextmanager
-def overall_tool_budget(limit: int) -> Generator[None]:
-    """Share one tool allowance across an investigation and its nested agents."""
-    if type(limit) is not int or limit <= 0:
-        raise ValueError("The investigation tool budget must be a positive integer.")
-    _tool_budget["remaining"] = limit
-    try:
-        yield
-    finally:
-        _tool_budget.clear()
-
-
-@contextmanager
-def researcher_tool_budget(limit: int) -> Generator[None]:
-    """Cap nested research across handoffs without resetting the total budget."""
-    if not _tool_budget:
-        raise RuntimeError("No investigation tool budget was configured.")
-    if type(limit) is not int or limit <= 0:
-        raise ValueError("The researcher tool budget must be a positive integer.")
-    _tool_budget.setdefault("research_remaining", limit)
-    previous_active = _tool_budget.get("research_active", 0)
-    _tool_budget["research_active"] = 1
-    try:
-        yield
-    finally:
-        _tool_budget["research_active"] = previous_active
+overall_tool_budget = ContextVar("overall_tool_budget", default=None)
+researcher_tool_budget = ContextVar("researcher_tool_budget", default=None)
 
 
 def get_required_env(name: str) -> str:
@@ -103,11 +75,16 @@ def parse_tool_arguments(raw_arguments: str, default: dict | None = None) -> dic
 
 # Define tool calling
 def run_tool_call(call, tools_by_name: dict) -> str:
+    overall_budget = overall_tool_budget.get()
+    researcher_budget = researcher_tool_budget.get()
+    remaining = (
+        overall_budget["remaining"] if overall_budget is not None else "not configured"
+    )
     # TODO: REMOVE AND MOVE TO STREAMING BACK TO FRONTEND AND ADD THINKING signal
     print(
         f"[Tool call] {call.function.name} "
         f"{call.function.arguments}"
-        f"(budget before call: {_tool_budget.get('remaining', 'not configured')})",
+        f"(budget before call: {remaining})",
         flush=True,
     )
     try:
@@ -117,20 +94,16 @@ def run_tool_call(call, tools_by_name: dict) -> str:
                 f"[Tool Failure]: Unknown tool. Available tools: {list(tools_by_name)}"
             )
         arguments = parse_tool_arguments(call.function.arguments)
-        if not _tool_budget:
+        if overall_budget is None:
             return "[Tool Failure]: No investigation tool budget was configured."
-        if _tool_budget["remaining"] <= 0:
+        if overall_budget["remaining"] <= 0:
             return "[Tool Failure]: Investigation tool-call budget exhausted."
-        if call.function.name == "researcher" and (
-            _tool_budget.get("research_remaining") == 0
-        ):
-            return "[Tool Failure]: Researcher tool-call budget exhausted."
-        if _tool_budget.get("research_active"):
-            remaining = _tool_budget["research_remaining"]
+        if researcher_budget is not None:
+            remaining = researcher_budget["remaining"]
             if remaining <= 0:
                 return "[Tool Failure]: Researcher tool-call budget exhausted."
-            _tool_budget["research_remaining"] -= 1
-        _tool_budget["remaining"] -= 1
+            researcher_budget["remaining"] -= 1
+        overall_budget["remaining"] -= 1
         return str(tool.invoke(arguments))
 
     except Exception as e:  # if cannot read args or other exceptions

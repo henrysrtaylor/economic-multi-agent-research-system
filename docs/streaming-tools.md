@@ -41,7 +41,8 @@ that context in a `finally` block.
 
 This is a medium-sized change around execution and transport, not an async
 rewrite of all agents. It does not add support for concurrent investigations:
-the current module-global tool budget still assumes one investigation at a time.
+conversation updates still assume one investigation at a time. Budget context
+must be propagated or installed explicitly inside a new worker thread.
 Do not allow a new investigation while a cancelled worker is still cleaning up.
 
 ## Events

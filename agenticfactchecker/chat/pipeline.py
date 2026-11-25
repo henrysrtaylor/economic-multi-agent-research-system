@@ -28,8 +28,17 @@ def chat_logic(
     working_messages = messages.copy()
     working_messages.append(HumanMessage(content=user_input.strip()))
 
-    with overall_tool_budget(ChatConfig.MAX_TOTAL_TOOL_CALLS):
+    if type(ChatConfig.MAX_TOTAL_TOOL_CALLS) is not int or (
+        ChatConfig.MAX_TOTAL_TOOL_CALLS <= 0
+    ):
+        raise ValueError("The investigation tool budget must be a positive integer.")
+    overall_token = overall_tool_budget.set(
+        {"remaining": ChatConfig.MAX_TOTAL_TOOL_CALLS}
+    )
+    try:
         response = orchestratoragent.run(working_messages)
+    finally:
+        overall_tool_budget.reset(overall_token)
     if not response.strip():
         raise ValueError("The agent returned an empty response.")
     if any(

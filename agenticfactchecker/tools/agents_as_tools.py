@@ -1,4 +1,7 @@
-"""Agent as tools."""
+"""Agent as tools.
+
+Does not count towards tool budget.
+"""
 
 from langchain_core.messages import HumanMessage
 from langchain_core.tools import tool
@@ -88,8 +91,17 @@ def researcher(research_claim: str) -> str:
     from agenticfactchecker.chat.config import ChatConfig
     from agenticfactchecker.tools.common import researcher_tool_budget
 
-    with researcher_tool_budget(ChatConfig.MAX_RESEARCHER_TOOL_CALLS):
+    if type(ChatConfig.MAX_RESEARCHER_TOOL_CALLS) is not int or (
+        ChatConfig.MAX_RESEARCHER_TOOL_CALLS <= 0
+    ):
+        raise ValueError("The researcher tool budget must be a positive integer.")
+    token = researcher_tool_budget.set(
+        {"remaining": ChatConfig.MAX_RESEARCHER_TOOL_CALLS}
+    )
+    try:
         return agent_builder("researcher").run([HumanMessage(content=research_claim)])
+    finally:
+        researcher_tool_budget.reset(token)
 
 
 # Reviewer of the researcher's draft

@@ -100,12 +100,18 @@ critic and decision requests. The date is refreshed for each request, so the
 cached orchestrator does not retain yesterday's date. Agents are instructed
 to distinguish forecasts and incomplete current-year data from actuals.
 
-Each turn allows at most 50 tool calls. Researcher handoffs share an allowance
-of 40 nested calls, including specialist handoffs, their tools and critic calls;
-retrying the researcher does not reset it. There are no separate reserves for
+Each turn allows at most 50 tool calls. Each researcher invocation gets a fresh
+allowance of 40 nested calls, including specialist handoffs, their tools and
+critic calls; a retry gets a new research allowance but does not reset the
+overall budget. There are no separate reserves for
 critic review or decisions. These limits are in `ChatConfig`.
 Rejected budget attempts do not consume a call, and unused
 research capacity does not bypass the overall cap.
+The overall budget dictionary is created per turn and the researcher budget
+per researcher invocation. Both are accessed through `ContextVar` objects.
+Nested research calls subtract from both budgets; calls outside research
+subtract only from the overall budget. Setup and cleanup use `try/finally`
+in the chat pipeline and researcher wrapper, not context-manager helpers.
 
 ## Future Roadmap
 
@@ -284,8 +290,8 @@ conversation ID.
 
 The backend owns screening, agent execution, tool budgets and full conversation
 history. This personal-use backend assumes one investigation at a time; requests
-are not locked or queued. Do not send overlapping requests because the tool
-budget and conversation updates are not concurrency-safe. History is
+are not locked or queued. Do not send overlapping requests because conversation
+updates are not concurrency-safe. Tool budgets are execution-context-local. History is
 in memory, lost on restart, and requires a single worker. Unknown conversation
 IDs return 404, blocked content returns 403, invalid requests return 422 and
 handled investigation failures return 503. Failed turns do not commit history.
@@ -387,17 +393,22 @@ fails. Unknown tools and invalid JSON are rejected before consuming a slot.
 Once exhausted, the tool runner returns an explicit `[Tool Failure]` without
 executing further tools. Existing per-agent model-loop limits still apply; this
 budget does not count model calls, HTTP retries or Content Safety requests.
-The counter is a normal module-level dictionary shared by nested tools. The
-`with` block restores its previous contents when the investigation ends, including
-on exceptions (normally leaving no active budget). This supports one investigation
-at a time; concurrent requests would share the dictionary and require a different,
-request-isolated implementation. Parallel tool execution would also need
-concurrency-safe counting.
+The chat pipeline sets `overall_tool_budget` before running the orchestrator
+and resets it in `finally`, including after exceptions. Each researcher
+invocation sets a fresh `researcher_tool_budget` and resets it in its own
+`finally`. No active flag is needed: the presence of a researcher budget means
+calls count against both allowances. Separate chat contexts do not overwrite each other's
+budgets. Parallel tools within the same investigation would still share counters
+and need concurrency-safe counting; new worker threads need explicit context
+propagation.
 
-For programmatic agent runs, wrap the outermost `.run(...)` call in
-`with tool_budget(ChatConfig.MAX_TOTAL_TOOL_CALLS):`, importing `tool_budget`
-from `agenticfactchecker.tools.common`. Model-requested tools invoked without
-an active budget return an explicit configuration failure.
+For programmatic runs, prefer `chat_logic`, which handles budget setup and cleanup.
+If calling an agent directly, set the overall context variable with a fresh
+budget dictionary and reset its returned token in `finally`, as the pipeline
+does. The researcher tool wrapper sets its own budget; if bypassing that wrapper
+to run a researcher agent directly, set and reset its context variable as well.
+Model-requested tools invoked without an active budget return an explicit
+configuration failure.
 
 Run the configured checks with:
 
