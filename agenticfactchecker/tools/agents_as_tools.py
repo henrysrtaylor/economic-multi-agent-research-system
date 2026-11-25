@@ -95,13 +95,13 @@ def researcher(research_claim: str) -> str:
         ChatConfig.MAX_RESEARCHER_TOOL_CALLS <= 0
     ):
         raise ValueError("The researcher tool budget must be a positive integer.")
-    token = researcher_tool_budget.set(
+    current_researcher_budget = researcher_tool_budget.set(
         {"remaining": ChatConfig.MAX_RESEARCHER_TOOL_CALLS}
     )
     try:
         return agent_builder("researcher").run([HumanMessage(content=research_claim)])
     finally:
-        researcher_tool_budget.reset(token)
+        researcher_tool_budget.reset(current_researcher_budget)
 
 
 # Reviewer of the researcher's draft

@@ -11,8 +11,13 @@ load_dotenv()
 
 TOOL_ATTEMPTS = 2
 REQUEST_TIMEOUT = 45
+# when .reset is called on ContextVar - previous values are restored (before .set).
+# this means default == None, so we can reset the context to None and then
+# the execution will return None. We can then have a certain path
+# eg path: if None, dont do something
 overall_tool_budget = ContextVar("overall_tool_budget", default=None)
 researcher_tool_budget = ContextVar("researcher_tool_budget", default=None)
+investigation_trace = ContextVar("investigation_trace", default=None)
 
 
 def get_required_env(name: str) -> str:
@@ -94,16 +99,19 @@ def run_tool_call(call, tools_by_name: dict) -> str:
                 f"[Tool Failure]: Unknown tool. Available tools: {list(tools_by_name)}"
             )
         arguments = parse_tool_arguments(call.function.arguments)
-        if overall_budget is None:
+        if overall_budget is None:  # has to be set
             return "[Tool Failure]: No investigation tool budget was configured."
-        if overall_budget["remaining"] <= 0:
+        if overall_budget["remaining"] <= 0:  # must be above 0
             return "[Tool Failure]: Investigation tool-call budget exhausted."
-        if researcher_budget is not None:
+        if researcher_budget is not None:  # does not need to be a researcher call
             remaining = researcher_budget["remaining"]
             if remaining <= 0:
                 return "[Tool Failure]: Researcher tool-call budget exhausted."
             researcher_budget["remaining"] -= 1
         overall_budget["remaining"] -= 1
+        trace = investigation_trace.get()
+        if trace is not None:
+            trace["tools"].append({"tool": call.function.name, "arguments": arguments})
         return str(tool.invoke(arguments))
 
     except Exception as e:  # if cannot read args or other exceptions

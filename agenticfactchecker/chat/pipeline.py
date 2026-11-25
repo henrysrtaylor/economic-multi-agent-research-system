@@ -4,7 +4,10 @@ from langchain_core.messages import BaseMessage, HumanMessage
 
 from agenticfactchecker.agents.base import BaseAgent
 from agenticfactchecker.chat.config import ChatConfig
-from agenticfactchecker.tools.common import overall_tool_budget
+from agenticfactchecker.tools.common import (
+    investigation_trace,
+    overall_tool_budget,
+)
 from agenticfactchecker.utils.content_safety import moderate_text, shield_prompt
 
 MAX_HISTORY = ChatConfig.MAX_HISTORY
@@ -18,8 +21,8 @@ def chat_logic(
     user_input: str,
     messages: list[BaseMessage],
     orchestratoragent: BaseAgent,
-) -> tuple[str, list[BaseMessage]]:
-    """Run one screened turn and return its response and updated history."""
+) -> tuple[str, list[BaseMessage], dict[str, object]]:
+    """Run one screened turn and return its response, updated history and tool trace."""
     if moderate_text(user_input)["blocked_categories"] or any(
         shield_prompt([user_input], source="user")
     ):
@@ -32,13 +35,15 @@ def chat_logic(
         ChatConfig.MAX_TOTAL_TOOL_CALLS <= 0
     ):
         raise ValueError("The investigation tool budget must be a positive integer.")
-    overall_token = overall_tool_budget.set(
+    current_overall_budget = overall_tool_budget.set(
         {"remaining": ChatConfig.MAX_TOTAL_TOOL_CALLS}
     )
+    current_trace = investigation_trace.set({"tools": []})
     try:
         response = orchestratoragent.run(working_messages)
     finally:
-        overall_tool_budget.reset(overall_token)
+        investigation_trace.reset(current_trace)
+        overall_tool_budget.reset(current_overall_budget)
     if not response.strip():
         raise ValueError("The agent returned an empty response.")
     if any(
@@ -47,4 +52,4 @@ def chat_logic(
     ):
         raise ChatBlockedError("I'm sorry, I can't share that response.")
 
-    return response, working_messages[-MAX_HISTORY:]
+    return response, working_messages[-MAX_HISTORY:], trace

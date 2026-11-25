@@ -57,7 +57,7 @@ def chat(request: ChatRequest) -> ChatResponse:
     messages = conversations.get(conversation_id, [])
 
     try:
-        response, updated_messages = chat_logic(
+        response, updated_messages, _ = chat_logic(
             request.message, messages, get_orchestrator()
         )
     except ChatBlockedError as error:
