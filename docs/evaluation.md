@@ -104,7 +104,7 @@ claim, so both data and web/news research are justified.
   ],
   "required_tools": {
     "get_country_codes_world_bank": {
-      "country_name": "United Kingdom"
+      "country_name": ["United Kingdom"]
     },
     "list_indicators_world_bank": {},
     "get_indicator_data_world_bank": {

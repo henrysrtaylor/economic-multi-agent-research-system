@@ -2,7 +2,6 @@
 
 import logging
 import os
-from datetime import datetime
 from functools import cache
 from typing import Annotated
 from uuid import UUID, uuid4
@@ -45,10 +44,7 @@ class ChatResponse(BaseModel):
 
 @cache
 def get_orchestrator() -> BaseAgent:
-    return agent_builder(
-        "orchestrator",
-        current_month_year=datetime.today().strftime("%A, %d %B %Y"),
-    )
+    return agent_builder("orchestrator")
 
 
 @app.post("/chat", response_model=ChatResponse)

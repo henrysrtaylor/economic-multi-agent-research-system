@@ -8,12 +8,14 @@ To work on:
 - Better tests
 - async tool calls?
 - MCP host?
-- Containerise chat and backend and MCP?
 - frontend streamlit?
+- Containerise frontend and backend as microservices - network?
+- Docker compoase both at once?
 - documentation
 - tool validation between - change contracts etc
 - add disclaimer to readme and also in cli or frontend - not responsinle for unfactual info nor controversial opionions. Use as a reasearch tool
 - disclaimer to readme and front end saying - decision based on found evidence from sources. Not vertified the original source. label based on provided infomation, indicator of confidence but should not be treated as definitive probability. Also decision models are a new space.
+- on topic first pass guardrail for eco fact checking
 
 - change name? Economic multi agent research system? emars
 - if reject or something, any evidence what caused this? ie did migration cause NHS spending to icnrease >> NO, but here is what could have instead
@@ -54,12 +56,20 @@ What you can pull: Semiannual projections for member countries (including the UK
 
 ### World Bank data flow
 
+The researcher groups related statistical evidence needs for the same countries
+and period into one World Bank specialist request. The specialist owns indicator
+selection and country-code lookup; the researcher has no direct catalogue tool.
+
 The agent uses three tools in [tools/world_bank.py](agenticfactchecker/tools/world_bank.py):
 
 1. `list_indicators_world_bank`: choose a measure from the local catalogue.
 2. `get_country_codes_world_bank`: resolve country names to World Bank codes.
 3. `get_indicator_data_world_bank`: fetch the chosen measures, countries and years.
    It returns values with units, missing years and the request URLs for citations.
+
+The `topics`, `country_name`, `indicator_codes` and `country_codes` arguments
+require JSON arrays, even for one item (for example `{"topics": ["macro_growth"]}`).
+Plain strings and JSON-encoded array strings are rejected by tool validation.
 
 The first two tools are independent and can run together; the third uses their
 results. For example, to check UK GDP growth in 2023, find the GDP growth indicator,
@@ -81,6 +91,20 @@ errors themselves.
 In the [catalogue](agenticfactchecker/tools/utils/world_bank_indicators.json),
 `source` is a World Bank database ID (`2` means World Development Indicators),
 not the name of the original organisation that supplied a figure.
+
+## Investigation tool budgets
+
+Every model request receives the current local date, including specialist,
+critic and decision requests. The date is refreshed for each request, so the
+cached orchestrator does not retain yesterday's date. Agents are instructed
+to distinguish forecasts and incomplete current-year data from actuals.
+
+Each turn allows at most 50 tool calls. Researcher handoffs share an allowance
+of 40 nested calls, including specialist handoffs, their tools and critic calls;
+retrying the researcher does not reset it. There are no separate reserves for
+critic review or decisions. These limits are in `ChatConfig`.
+Rejected budget attempts do not consume a call, and unused
+research capacity does not bypass the overall cap.
 
 ## Future Roadmap
 

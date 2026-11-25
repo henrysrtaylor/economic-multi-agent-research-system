@@ -27,6 +27,22 @@ def tool_budget(limit: int) -> Generator[None]:
         _tool_budget.clear()
 
 
+@contextmanager
+def researcher_budget(limit: int) -> Generator[None]:
+    """Cap nested research across handoffs without resetting the total budget."""
+    if not _tool_budget:
+        raise RuntimeError("No investigation tool budget was configured.")
+    if type(limit) is not int or limit <= 0:
+        raise ValueError("The researcher tool budget must be a positive integer.")
+    _tool_budget.setdefault("research_remaining", limit)
+    previous_active = _tool_budget.get("research_active", 0)
+    _tool_budget["research_active"] = 1
+    try:
+        yield
+    finally:
+        _tool_budget["research_active"] = previous_active
+
+
 def get_required_env(name: str) -> str:
     """Read a required setting without exposing its value in error messages."""
     value = os.getenv(name)
@@ -87,6 +103,13 @@ def parse_tool_arguments(raw_arguments: str, default: dict | None = None) -> dic
 
 # Define tool calling
 def run_tool_call(call, tools_by_name: dict) -> str:
+    # TODO: REMOVE AND MOVE TO STREAMING BACK TO FRONTEND AND ADD THINKING signal
+    print(
+        f"[Tool call] {call.function.name} "
+        f"{call.function.arguments}"
+        f"(budget before call: {_tool_budget.get('remaining', 'not configured')})",
+        flush=True,
+    )
     try:
         tool = tools_by_name.get(call.function.name, None)
         if tool is None:
@@ -98,6 +121,15 @@ def run_tool_call(call, tools_by_name: dict) -> str:
             return "[Tool Failure]: No investigation tool budget was configured."
         if _tool_budget["remaining"] <= 0:
             return "[Tool Failure]: Investigation tool-call budget exhausted."
+        if call.function.name == "researcher" and (
+            _tool_budget.get("research_remaining") == 0
+        ):
+            return "[Tool Failure]: Researcher tool-call budget exhausted."
+        if _tool_budget.get("research_active"):
+            remaining = _tool_budget["research_remaining"]
+            if remaining <= 0:
+                return "[Tool Failure]: Researcher tool-call budget exhausted."
+            _tool_budget["research_remaining"] -= 1
         _tool_budget["remaining"] -= 1
         return str(tool.invoke(arguments))
 

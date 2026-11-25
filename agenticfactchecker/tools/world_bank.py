@@ -47,16 +47,13 @@ def load_countries() -> tuple[tuple[str, str, str], ...]:
         page += 1
 
 
-def _as_list(
-    value: str | list[str], transform: Callable[[str], str] = str
-) -> list[str]:
-    """Normalize tool inputs: strip whitespace, apply casing and remove duplicates."""
-    values = [value] if isinstance(value, str) else value
-    return list(dict.fromkeys(transform(item.strip()) for item in values))
+def _as_list(value: list[str], transform: Callable[[str], str] = str) -> list[str]:
+    """Strip whitespace, apply casing and remove duplicate list entries."""
+    return list(dict.fromkeys(transform(item.strip()) for item in value))
 
 
 @tool
-def get_country_codes_world_bank(country_name: str | list[str]) -> str:
+def get_country_codes_world_bank(country_name: list[str]) -> str:
     """
     Look up World Bank country and territory codes from names or codes.
 
@@ -65,8 +62,10 @@ def get_country_codes_world_bank(country_name: str | list[str]) -> str:
     same step as list_indicators_world_bank.
 
     Args:
-        country_name: One name/code or a list, such as ['United Kingdom', 'France']
-            or ['GBR', 'FRA']. Use full official country names, not abbreviations
+        country_name: A JSON array of names/codes, such as ["United Kingdom"],
+            ["United Kingdom", "France"] or ["GBR", "FRA"]. Always use an array,
+            even for one item; never a plain or JSON-encoded string.
+            Use full country names, not abbreviations
             or nicknames (write 'United Kingdom', not 'UK'). Partial names and
             two-letter codes are also accepted.
 
@@ -104,15 +103,16 @@ def get_country_codes_world_bank(country_name: str | list[str]) -> str:
         "Pass several topics when the claim spans more than one.\n\n"
         f"Topics:\n{TOPIC_DESCRIPTIONS}\n\n"
         "Args:\n"
-        "    topics: One topic or a list, for example "
-        "['migration', 'labor_income'].\n\n"
+        "    topics: A JSON array of topic strings, for example "
+        '["migration"] or ["migration", "labor_income"]. Always use an array, '
+        "even for one item; never a plain or JSON-encoded string.\n\n"
         "Returns:\n"
         "    JSON mapping each topic to its indicators. Each has a code, name, "
         "unit and a hint on what it does and does not measure. "
         "Invalid topics return an error message listing valid topics."
     )
 )
-def list_indicators_world_bank(topics: str | list[str]) -> str:
+def list_indicators_world_bank(topics: list[str]) -> str:
     requested = _as_list(topics)
     if not requested:
         return (
@@ -142,8 +142,8 @@ def list_indicators_world_bank(topics: str | list[str]) -> str:
 
 @tool
 def get_indicator_data_world_bank(
-    indicator_codes: str | list[str],
-    country_codes: str | list[str],
+    indicator_codes: list[str],
+    country_codes: list[str],
     year_start: int,
     year_end: int,
 ) -> str:
@@ -152,12 +152,14 @@ def get_indicator_data_world_bank(
     Only indicator codes returned by list_indicators_world_bank are accepted, and
     country codes must come from get_country_codes_world_bank. Never guess either.
 
-    All Args are required.
+    All Args are required. Always pass indicator_codes and country_codes as
+    JSON arrays, even for one item; never plain or JSON-encoded strings.
 
     Args:
-        indicator_codes: One indicator code or a list, such as ['NY.GDP.MKTP.CD'].
-        country_codes: One three-letter World Bank country code or a list,
-            such as ['GBR', 'FIN'].
+        indicator_codes: A JSON array of indicator codes, such as
+            ["NY.GDP.MKTP.CD"].
+        country_codes: A JSON array of three-letter World Bank country codes,
+            such as ["GBR"] or ["GBR", "FIN"].
         year_start: First year, inclusive, for example 2015.
         year_end: Last year, inclusive, for example 2021.
 

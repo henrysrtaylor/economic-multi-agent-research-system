@@ -1,4 +1,5 @@
 import re
+from datetime import date
 from typing import TYPE_CHECKING
 
 from langchain_core.messages import (
@@ -86,13 +87,20 @@ class BaseAgent:
         if self.tool_schemas:  # some providers reject an empty tools list
             kwargs["tools"] = self.tool_schemas
 
+        system_prompt = (
+            f"Current date: {date.today().isoformat()}. "
+            "Use this date for relative periods and source dates. "
+            "Distinguish forecasts and incomplete current-year data from actuals; "
+            "an unavailable annual figure does not make the current year future.\n\n"
+            f"{self.system_prompt}"
+        )
         completion = self.client.chat.completions.create(
             model=self.model,
             temperature=self.temperature,
             reasoning_effort=self.reasoning_effort,
             max_tokens=self.max_tokens,
             messages=convert_to_openai_messages(
-                [SystemMessage(content=self.system_prompt), *messages]
+                [SystemMessage(content=system_prompt), *messages]
             ),
             **kwargs,
         )
