@@ -16,7 +16,7 @@ _tool_budget: dict[str, int] = {}
 
 
 @contextmanager
-def tool_budget(limit: int) -> Generator[None]:
+def overall_tool_budget(limit: int) -> Generator[None]:
     """Share one tool allowance across an investigation and its nested agents."""
     if type(limit) is not int or limit <= 0:
         raise ValueError("The investigation tool budget must be a positive integer.")
@@ -28,7 +28,7 @@ def tool_budget(limit: int) -> Generator[None]:
 
 
 @contextmanager
-def researcher_budget(limit: int) -> Generator[None]:
+def researcher_tool_budget(limit: int) -> Generator[None]:
     """Cap nested research across handoffs without resetting the total budget."""
     if not _tool_budget:
         raise RuntimeError("No investigation tool budget was configured.")

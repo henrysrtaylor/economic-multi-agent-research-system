@@ -86,9 +86,9 @@ def researcher(research_claim: str) -> str:
     # Imported here to avoid a circular import (agents -> tools -> agents).
     from agenticfactchecker.agents import agent_builder
     from agenticfactchecker.chat.config import ChatConfig
-    from agenticfactchecker.tools.common import researcher_budget
+    from agenticfactchecker.tools.common import researcher_tool_budget
 
-    with researcher_budget(ChatConfig.MAX_RESEARCHER_TOOL_CALLS):
+    with researcher_tool_budget(ChatConfig.MAX_RESEARCHER_TOOL_CALLS):
         return agent_builder("researcher").run([HumanMessage(content=research_claim)])
 
 

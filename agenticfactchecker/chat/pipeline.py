@@ -4,7 +4,7 @@ from langchain_core.messages import BaseMessage, HumanMessage
 
 from agenticfactchecker.agents.base import BaseAgent
 from agenticfactchecker.chat.config import ChatConfig
-from agenticfactchecker.tools.common import tool_budget
+from agenticfactchecker.tools.common import overall_tool_budget
 from agenticfactchecker.utils.content_safety import moderate_text, shield_prompt
 
 MAX_HISTORY = ChatConfig.MAX_HISTORY
@@ -28,7 +28,7 @@ def chat_logic(
     working_messages = messages.copy()
     working_messages.append(HumanMessage(content=user_input.strip()))
 
-    with tool_budget(ChatConfig.MAX_TOTAL_TOOL_CALLS):
+    with overall_tool_budget(ChatConfig.MAX_TOTAL_TOOL_CALLS):
         response = orchestratoragent.run(working_messages)
     if not response.strip():
         raise ValueError("The agent returned an empty response.")
