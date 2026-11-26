@@ -87,6 +87,7 @@ def parse_tool_arguments(raw_arguments: str, default: dict | None = None) -> dic
 
 # Define tool calling
 def run_tool_call(call, tools_by_name: dict) -> str:
+    agent_record = None
     overall_budget = overall_tool_budget.get()
     researcher_budget = researcher_tool_budget.get()
     remaining = (
@@ -116,17 +117,28 @@ def run_tool_call(call, tools_by_name: dict) -> str:
                 return "[Tool Failure]: Researcher tool-call budget exhausted."
             researcher_budget["remaining"] -= 1
         overall_budget["remaining"] -= 1
-        
+
         trace = investigation_trace.get()
-        if trace is not None: # if trace is none then dont record
-            agent_name = AGENT_TOOL_NAMES.get(call.function.name)
-            if agent_name is not None:
-                trace["agents"].append({"agent": agent_name, "arguments": arguments})
-            else:
+        agent_name = AGENT_TOOL_NAMES.get(call.function.name)
+        if trace is not None:  # if trace is none then dont record
+            if agent_name is not None:  # for agents
+                agent_record = {
+                    "agent": agent_name,
+                    "arguments": arguments,
+                }
+                trace["agents"].append(agent_record)
+            else:  # for tools
                 trace["tools"].append(
                     {"tool": call.function.name, "arguments": arguments}
                 )
-        return str(tool.invoke(arguments))
+                
+        result = str(tool.invoke(arguments))
+        if agent_record is not None:
+            # dict are mutable so can change them in place
+            agent_record["result"] = result
+        return result
 
     except Exception as e:  # if cannot read args or other exceptions
+        if agent_record is not None:
+            agent_record["error"] = str(e)
         return f"[Tool Failure]: {call.function.name} failed: {e}"

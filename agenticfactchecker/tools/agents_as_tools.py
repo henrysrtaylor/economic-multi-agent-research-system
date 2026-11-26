@@ -9,7 +9,7 @@ from langchain_core.tools import tool
 
 # Decision model. Evaluates evidence and provides probability.
 @tool
-def decision_verdict(claim: str, evidence_report: str) -> str:
+def decision_verdict(claim: str, evidence_report: str, is_overall: bool) -> str:
     """Assign an evidence-based verdict to a claim after research and review.
 
     Use after the researcher has gathered evidence and addressed material critic
@@ -40,6 +40,8 @@ def decision_verdict(claim: str, evidence_report: str) -> str:
             passages; supporting source URLs and available dates; calculations,
             assumptions, methodology caveats, contradictions and missing data.
             Label estimates, proxies and unavailable metadata explicitly.
+        is_overall: True for the complete original claim, False for a sub-claim.
+            This marks the call in the trace; it is not sent to the decision model.
 
     Returns:
         A JSON string containing the decision answer: a choice from Strong

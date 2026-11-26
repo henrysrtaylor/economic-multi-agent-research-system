@@ -40,7 +40,7 @@ def chat_logic(
     current_overall_budget = overall_tool_budget.set(
         {"remaining": ChatConfig.MAX_TOTAL_TOOL_CALLS}
     )
-    
+
     # if collect trace is False, set trace to None
     trace = {"agents": [], "tools": []} if collect_trace else None
     current_trace = investigation_trace.set(trace)
