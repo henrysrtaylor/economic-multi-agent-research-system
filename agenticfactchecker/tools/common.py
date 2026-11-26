@@ -116,8 +116,9 @@ def run_tool_call(call, tools_by_name: dict) -> str:
                 return "[Tool Failure]: Researcher tool-call budget exhausted."
             researcher_budget["remaining"] -= 1
         overall_budget["remaining"] -= 1
+        
         trace = investigation_trace.get()
-        if trace is not None:
+        if trace is not None: # if trace is none then dont record
             agent_name = AGENT_TOOL_NAMES.get(call.function.name)
             if agent_name is not None:
                 trace["agents"].append({"agent": agent_name, "arguments": arguments})

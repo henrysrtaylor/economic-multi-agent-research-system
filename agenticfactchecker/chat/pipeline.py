@@ -21,8 +21,10 @@ def chat_logic(
     user_input: str,
     messages: list[BaseMessage],
     orchestratoragent: BaseAgent,
-) -> tuple[str, list[BaseMessage], dict[str, object]]:
-    """Return a screened response, updated history and agent/tool trace."""
+    *,
+    collect_trace: bool = False,
+) -> tuple[str, list[BaseMessage], dict[str, object] | None]:
+    """Return a screened response, updated history and optional agent/tool trace."""
     if moderate_text(user_input)["blocked_categories"] or any(
         shield_prompt([user_input], source="user")
     ):
@@ -38,7 +40,9 @@ def chat_logic(
     current_overall_budget = overall_tool_budget.set(
         {"remaining": ChatConfig.MAX_TOTAL_TOOL_CALLS}
     )
-    trace = {"agents": [], "tools": []}
+    
+    # if collect trace is False, set trace to None
+    trace = {"agents": [], "tools": []} if collect_trace else None
     current_trace = investigation_trace.set(trace)
     try:
         response = orchestratoragent.run(working_messages)
