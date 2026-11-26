@@ -18,6 +18,13 @@ REQUEST_TIMEOUT = 45
 overall_tool_budget = ContextVar("overall_tool_budget", default=None)
 researcher_tool_budget = ContextVar("researcher_tool_budget", default=None)
 investigation_trace = ContextVar("investigation_trace", default=None)
+AGENT_TOOL_NAMES = {
+    "researcher": "researcher",
+    "research_world_bank": "world_bank",
+    "research_web_news": "web_news",
+    "critic": "critic",
+    "decision_verdict": "decision_verdict",
+}
 
 
 def get_required_env(name: str) -> str:
@@ -111,7 +118,13 @@ def run_tool_call(call, tools_by_name: dict) -> str:
         overall_budget["remaining"] -= 1
         trace = investigation_trace.get()
         if trace is not None:
-            trace["tools"].append({"tool": call.function.name, "arguments": arguments})
+            agent_name = AGENT_TOOL_NAMES.get(call.function.name)
+            if agent_name is not None:
+                trace["agents"].append({"agent": agent_name, "arguments": arguments})
+            else:
+                trace["tools"].append(
+                    {"tool": call.function.name, "arguments": arguments}
+                )
         return str(tool.invoke(arguments))
 
     except Exception as e:  # if cannot read args or other exceptions
