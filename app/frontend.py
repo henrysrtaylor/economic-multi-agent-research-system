@@ -35,7 +35,7 @@ def main() -> None:
 
     print("\n\n" + "-" * 50 + "\nFact Checking Assistant\n" + "-" * 50, "\n")
     while True:
-        user_input = input("\nUser:\n\t")
+        user_input = input("User:\n\t")
         if user_input in ("exit", "quit"):
             break
 

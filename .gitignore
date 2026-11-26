@@ -3,6 +3,10 @@
 venv/
 ENV/
 
+# Eval runs
+eval/runs/*
+!eval/runs/.gitkeep
+
 # Secrets & Local Configs
 .env
 .env.local
