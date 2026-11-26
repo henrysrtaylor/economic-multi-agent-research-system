@@ -87,7 +87,8 @@ def parse_tool_arguments(raw_arguments: str, default: dict | None = None) -> dic
 
 # Define tool calling
 def run_tool_call(call, tools_by_name: dict) -> str:
-    agent_record = None
+    record: dict[str, object] | None = None
+    result = None
     overall_budget = overall_tool_budget.get()
     researcher_budget = researcher_tool_budget.get()
     remaining = (
@@ -101,44 +102,60 @@ def run_tool_call(call, tools_by_name: dict) -> str:
         flush=True,
     )
     try:
+        trace = investigation_trace.get()
+        agent_name = AGENT_TOOL_NAMES.get(call.function.name)
+        if trace is not None and agent_name is None:
+            record = {
+                "tool": call.function.name,
+                "arguments": call.function.arguments,
+            }
+            trace["tools"].append(record)
         tool = tools_by_name.get(call.function.name, None)
         if tool is None:
-            return (
+            result = (
                 f"[Tool Failure]: Unknown tool. Available tools: {list(tools_by_name)}"
             )
+            return result
         arguments = parse_tool_arguments(call.function.arguments)
+        if record is not None:
+            record["arguments"] = arguments
         if overall_budget is None:  # has to be set
-            return "[Tool Failure]: No investigation tool budget was configured."
+            result = "[Tool Failure]: No investigation tool budget was configured."
+            return result
         if overall_budget["remaining"] <= 0:  # must be above 0
-            return "[Tool Failure]: Investigation tool-call budget exhausted."
+            result = "[Tool Failure]: Investigation tool-call budget exhausted."
+            return result
         if researcher_budget is not None:  # does not need to be a researcher call
             remaining = researcher_budget["remaining"]
             if remaining <= 0:
-                return "[Tool Failure]: Researcher tool-call budget exhausted."
+                result = "[Tool Failure]: Researcher tool-call budget exhausted."
+                return result
             researcher_budget["remaining"] -= 1
         overall_budget["remaining"] -= 1
 
-        trace = investigation_trace.get()
-        agent_name = AGENT_TOOL_NAMES.get(call.function.name)
-        if trace is not None:  # if trace is none then dont record
-            if agent_name is not None:  # for agents
-                agent_record = {
-                    "agent": agent_name,
-                    "arguments": arguments,
-                }
-                trace["agents"].append(agent_record)
-            else:  # for tools
-                trace["tools"].append(
-                    {"tool": call.function.name, "arguments": arguments}
-                )
-                
+        if trace is not None and agent_name is not None:
+            record = {
+                "agent": agent_name,
+                "arguments": arguments,
+            }
+            trace["agents"].append(record)
         result = str(tool.invoke(arguments))
-        if agent_record is not None:
+        if record is not None:
             # dict are mutable so can change them in place
-            agent_record["result"] = result
+            record["result"] = result
         return result
 
     except Exception as e:  # if cannot read args or other exceptions
-        if agent_record is not None:
-            agent_record["error"] = str(e)
-        return f"[Tool Failure]: {call.function.name} failed: {e}"
+        if record is not None:
+            record["error"] = str(e)
+        result = f"[Tool Failure]: {call.function.name} failed: {e}"
+        return result
+    finally:
+        if record is not None and agent_name is None:
+            record["status"] = (
+                "failed"
+                if result is None or result.startswith("[Tool Failure]")
+                else "success"
+            )
+            if result is not None:
+                record["result"] = result
