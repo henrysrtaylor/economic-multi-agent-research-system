@@ -2,6 +2,7 @@
 
 from time import perf_counter
 
+from eval.judges import evaluate_coherence, evaluate_fluency, evaluate_relevance
 from eval.utils import (
     aggregate_metrics,
     calculate_tool_failure_rate,
@@ -41,6 +42,42 @@ def main() -> None:
         print(f"\tVerdict accuracy: {verdict_accuracy}")
         tool_failures = calculate_tool_failure_rate(trace)
         print(f"\tTool-attempt failures: {tool_failures}")
+        relevance = evaluate_relevance(user_input, response)
+        relevance_score = relevance.get("relevance")
+        if (
+            relevance.get("relevance_status") != "completed"
+            or isinstance(relevance_score, bool)
+            or not isinstance(relevance_score, (int, float))
+            or not 1 <= relevance_score <= 5
+        ):
+            raise ValueError(
+                f"Case {case['id']} relevance judgment is invalid: {relevance}"
+            )
+        print(f"\tRelevance: {relevance_score}/5")
+        coherence = evaluate_coherence(user_input, response)
+        coherence_score = coherence.get("coherence")
+        if (
+            coherence.get("coherence_status") != "completed"
+            or isinstance(coherence_score, bool)
+            or not isinstance(coherence_score, (int, float))
+            or not 1 <= coherence_score <= 5
+        ):
+            raise ValueError(
+                f"Case {case['id']} coherence judgment is invalid: {coherence}"
+            )
+        print(f"\tCoherence: {coherence_score}/5")
+        fluency = evaluate_fluency(response)
+        fluency_score = fluency.get("fluency")
+        if (
+            fluency.get("fluency_status") != "completed"
+            or isinstance(fluency_score, bool)
+            or not isinstance(fluency_score, (int, float))
+            or not 1 <= fluency_score <= 5
+        ):
+            raise ValueError(
+                f"Case {case['id']} fluency judgment is invalid: {fluency}"
+            )
+        print(f"\tFluency: {fluency_score}/5")
 
         results.append(
             {
@@ -53,6 +90,9 @@ def main() -> None:
                 "agent_coverage": agent_coverage,
                 "decision": verdict_accuracy,
                 "tool_failures": tool_failures,
+                "relevance": relevance,
+                "coherence": coherence,
+                "fluency": fluency,
             }
         )
         metrics.append(
@@ -66,6 +106,9 @@ def main() -> None:
                 "tool_attempts": tool_failures["total_attempts"],
                 "failed_tool_attempts": tool_failures["failed_attempts"],
                 "tool_attempt_failure_rate": tool_failures["rate"],
+                "relevance": relevance_score,
+                "coherence": coherence_score,
+                "fluency": fluency_score,
             }
         )
         traces.append({"id": case["id"], "seq_id": case["seq_id"], "trace": trace})

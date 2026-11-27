@@ -132,6 +132,9 @@ def aggregate_metrics(metrics: list[dict[str, object]]) -> dict[str, object]:
         "agent_coverage",
         "latency_seconds",
         "verdict_accuracy",
+        "relevance",
+        "coherence",
+        "fluency",
     ):
         values: list[float] = []
         for metric in metrics:
