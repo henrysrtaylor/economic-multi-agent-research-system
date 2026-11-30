@@ -9,3 +9,4 @@ def test_load_prompts_function() -> None:
     """
     assert isinstance(load_prompt("orchestrator"), str)
     assert isinstance(load_prompt("world_bank"), str)
+    assert isinstance(load_prompt("critic"), str)
