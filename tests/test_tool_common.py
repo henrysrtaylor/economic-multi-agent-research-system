@@ -4,7 +4,7 @@ from agenticfactchecker.tools import common
 
 
 def test_parse_tool_arguments_returns_dictionary() -> None:
-    """Example: compare the parsed result, not just its type."""
+    """Parse JSON object arguments into the expected dictionary."""
     raw_arguments = '{"query": "UK GDP", "years": [2022, 2023]}'
 
     result = common.parse_tool_arguments(raw_arguments)
@@ -13,7 +13,7 @@ def test_parse_tool_arguments_returns_dictionary() -> None:
 
 
 def test_parse_tool_arguments_rejects_non_object_json() -> None:
-    """Example: valid JSON can still be invalid tool input."""
+    """Reject valid JSON that is not an object."""
     with pytest.raises(ValueError, match="must be a JSON object"):
         common.parse_tool_arguments('["UK GDP"]')
 
@@ -30,12 +30,7 @@ def test_parse_tool_arguments_rejects_non_object_json() -> None:
     ]
 )
 def test_parse_tool_arguments_uses_fallback(raw_arguments) -> None:
-    """Exercise: malformed JSON should return the explicitly supplied fallback.
-
-    Arrange a non-empty fallback dict and a broken JSON string.
-    Call common.parse_tool_arguments with default=... and assert the result.
-    Stretch: use pytest.mark.parametrize to also try valid non-object JSON.
-    """
+    """Return the supplied fallback when tool arguments contain malformed JSON."""
     default = {"query": "UK GDP", "years": [2022, 2023]}
     
     result = common.parse_tool_arguments(raw_arguments, default=default)
@@ -49,15 +44,7 @@ def test_get_required_env_rejects_missing_or_blank(
     monkeypatch: pytest.MonkeyPatch,
     env_value: str | None,
 ) -> None:
-    """Exercise: missing and whitespace-only settings should raise ValueError.
-
-    Use a made-up name such as TEST_REQUIRED_SETTING, not a real credential.
-    monkeypatch.delenv(name, raising=False) models a missing value;
-    monkeypatch.setenv(name, "   ") models a blank one.
-    Call common.get_required_env; use pytest.raises to check that the error
-    identifies the setting.
-    Stretch: parametrize the cases instead of repeating the test body.
-    """
+    """Reject required environment settings that are missing or whitespace-only."""
     
     env_name = "TEST_EXAMPLE"
     
