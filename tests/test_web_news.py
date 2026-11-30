@@ -36,7 +36,7 @@ def web_api(monkeypatch: pytest.MonkeyPatch) -> tuple[Mock, Mock]:
 
 
 def test_web_search_formats_and_screens_evidence(web_api: tuple[Mock, Mock]) -> None:
-    """Example: check output, outgoing query, and what was screened."""
+    """Send the expected search request and format and screen returned evidence."""
     post, shield = web_api
 
     result = web_news.search_web_news.invoke(
@@ -72,14 +72,34 @@ def test_web_search_formats_and_screens_evidence(web_api: tuple[Mock, Mock]) -> 
     )
 
 
-@pytest.mark.skip(reason="Exercise: implement quarantine test, then remove marker.")
 def test_web_search_withholds_evidence_when_screening_blocks(
     web_api: tuple[Mock, Mock],
 ) -> None:
-    """Exercise: change the fixture's shield mock to return [True].
+    """Report quarantine without exposing evidence or source URLs when blocked."""
+    post, shield = web_api
+    shield.return_value = [True]
 
-    Invoke the tool and assert it reports a tool failure/quarantine.
-    Also assert the fake evidence text and source URL are NOT in the result.
-    Keep the API fake: this test must never contact Web IQ or Azure.
-    """
-    raise NotImplementedError("Write your test here.")
+    result = web_news.search_web_news.invoke(
+        {"query": "UK GDP in 2025", "region": "GB", "responseFilter": ["news"]}
+    )
+    
+    assert isinstance(result, str)
+    assert "[Tool Failure]: Web/news evidence was quarantined" in result 
+    assert "GDP increased by 1%." not in result
+    assert "https://source.example.test/gdp" not in result
+
+    post.assert_called_once_with(
+        "https://web-api.example.test/search",
+        {
+            "language": "en",
+            "mode": "advanced",
+            "maxResponseLength": 5000,
+            "maxCitations": 3,
+            "query": "UK GDP in 2025",
+            "region": "GB",
+            "responseFilter": ["news"],
+        },
+        headers={"x-apikey": "test-only-key", "content-type": "application/json"},
+    )
+    shield.assert_called_once()
+    

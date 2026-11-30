@@ -20,7 +20,7 @@ def countries(monkeypatch: pytest.MonkeyPatch) -> Mock:
 
 
 def test_country_lookup_resolves_name(countries: Mock) -> None:
-    """Example: decorated LangChain tools are called through invoke."""
+    """Resolve a country name to its three-letter World Bank code."""
     result = world_bank.get_country_codes_world_bank.invoke(
         {"country_name": ["United Kingdom"]}
     )
@@ -40,12 +40,7 @@ def test_country_lookup_resolves_name(countries: Mock) -> None:
 def test_country_lookup_accepts_lowercase_code(
     countries: Mock, query: str, expected: dict
 ) -> None:
-    """Exercise: resolve 'gbr' using invoke and compare the decoded dictionary.
-
-    The countries fixture is requested for its patch, even if you do not
-    otherwise refer to the fixture's returned Mock.
-    Stretch: parametrize two- and three-letter codes, with surrounding spaces.
-    """
+    """Resolve two- and three-letter codes regardless of casing or whitespace."""
     result = world_bank.get_country_codes_world_bank.invoke({"country_name": [query]})
 
     assert json.loads(result) == expected
@@ -53,11 +48,7 @@ def test_country_lookup_accepts_lowercase_code(
 
 
 def test_country_lookup_reports_unmatched_name(countries: Mock) -> None:
-    """Exercise: request a name absent from the fake country list.
-
-    Expect a useful no-match message that mentions the requested name.
-    This branch returns plain text, so do not feed it to json.loads.
-    """
+    """Report an unmatched country name in a descriptive no-match message."""
     query = "FAKECOUNTRY"
     result = world_bank.get_country_codes_world_bank.invoke({"country_name": [query]})
     
