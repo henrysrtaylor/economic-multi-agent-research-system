@@ -8,6 +8,7 @@ from azure.ai.evaluation import (
     AzureOpenAIModelConfiguration,
     CoherenceEvaluator,
     FluencyEvaluator,
+    GroundednessEvaluator,
     RelevanceEvaluator,
 )
 from azure.identity import DefaultAzureCredential
@@ -156,3 +157,16 @@ def build_fluency_evaluator() -> FluencyEvaluator:
 def evaluate_fluency(response: str) -> dict[str, object]:
     evaluator = build_fluency_evaluator()
     return evaluator(response=response)
+
+
+@lru_cache(maxsize=1)
+def build_groundedness_evaluator() -> GroundednessEvaluator:
+    return GroundednessEvaluator(
+        model_config=_judge_model_config(),
+        credential=DefaultAzureCredential(process_timeout=60),
+    )
+
+
+def evaluate_groundedness(response: str, context: str) -> dict[str, object]:
+    evaluator = build_groundedness_evaluator()
+    return evaluator(response=response, context=context)

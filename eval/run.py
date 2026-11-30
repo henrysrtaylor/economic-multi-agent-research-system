@@ -2,7 +2,13 @@
 
 from time import perf_counter
 
-from eval.judges import evaluate_coherence, evaluate_fluency, evaluate_relevance
+from eval.judges import (
+    evaluate_coherence,
+    evaluate_completeness,
+    evaluate_fluency,
+    evaluate_groundedness,
+    evaluate_relevance,
+)
 from eval.utils import (
     aggregate_metrics,
     calculate_tool_failure_rate,
@@ -10,6 +16,7 @@ from eval.utils import (
     check_tool_routing,
     check_verdict_accuracy,
     extract_decisions,
+    extract_groundedness_context,
     load_dataset,
     run_case,
     save_results,
@@ -78,6 +85,46 @@ def main() -> None:
                 f"Case {case['id']} fluency judgment is invalid: {fluency}"
             )
         print(f"\tFluency: {fluency_score}/5")
+        context = extract_groundedness_context(trace)
+        groundedness_score = None
+        if context == "[]":
+            groundedness = {
+                "groundedness_status": "unavailable",
+                "groundedness_reason": "No successful research-tool evidence.",
+            }
+            print("\tGroundedness: unavailable (no evidence)")
+        else:
+            groundedness = evaluate_groundedness(response, context)
+            groundedness_score = groundedness.get("groundedness")
+            if (
+                groundedness.get("groundedness_status") != "completed"
+                or isinstance(groundedness_score, bool)
+                or not isinstance(groundedness_score, (int, float))
+                or not 1 <= groundedness_score <= 5
+            ):
+                raise ValueError(
+                    f"Case {case['id']} groundedness judgment is invalid: "
+                    f"{groundedness}"
+                )
+            print(f"\tGroundedness: {groundedness_score}/5")
+        required_facts = case["required_report_facts"]
+        if not isinstance(required_facts, list) or any(
+            not isinstance(fact, str) for fact in required_facts
+        ):
+            raise ValueError(
+                f"Case {case['id']} required report facts must be strings."
+            )
+        completeness = evaluate_completeness(required_facts, response)
+        completeness_score = completeness.get("completeness")
+        if (
+            isinstance(completeness_score, bool)
+            or not isinstance(completeness_score, (int, float))
+            or not 0 <= completeness_score <= 1
+        ):
+            raise ValueError(
+                f"Case {case['id']} completeness judgment is invalid: {completeness}"
+            )
+        print(f"\tCompleteness: {completeness_score:.2f}")
 
         results.append(
             {
@@ -93,6 +140,8 @@ def main() -> None:
                 "relevance": relevance,
                 "coherence": coherence,
                 "fluency": fluency,
+                "groundedness": groundedness,
+                "completeness": completeness,
             }
         )
         metrics.append(
@@ -109,6 +158,8 @@ def main() -> None:
                 "relevance": relevance_score,
                 "coherence": coherence_score,
                 "fluency": fluency_score,
+                "groundedness": groundedness_score,
+                "completeness": completeness_score,
             }
         )
         traces.append({"id": case["id"], "seq_id": case["seq_id"], "trace": trace})

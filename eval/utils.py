@@ -123,6 +123,36 @@ def calculate_tool_failure_rate(trace: dict | None) -> dict[str, int | float]:
     }
 
 
+def extract_groundedness_context(trace: dict | None) -> str:
+    if trace is None:
+        raise ValueError("Groundedness context requires an execution trace.")
+    evidence_tools = {"get_indicator_data_world_bank", "search_web_news"}
+    evidence = []
+    seen = set()  # used internally to detect any duplicates
+    for record in trace["tools"]:
+        if record["tool"] not in evidence_tools:
+            continue
+        status = record.get("status")
+        if status not in ("success", "failed"):
+            raise ValueError("Evidence tool records require a completed status.")
+        if status == "failed":
+            continue
+        if not isinstance(record.get("result"), str) or not isinstance(
+            record.get("arguments"), dict
+        ):
+            raise ValueError("Evidence requires parsed arguments and a result string.")
+        item = {
+            "tool": record["tool"],
+            "arguments": record["arguments"],
+            "result": record["result"],
+        }
+        key = json.dumps(item, sort_keys=True, ensure_ascii=False)
+        if key not in seen:
+            evidence.append(item)
+            seen.add(key)
+    return json.dumps(evidence, ensure_ascii=False)
+
+
 def aggregate_metrics(metrics: list[dict[str, object]]) -> dict[str, object]:
     if not metrics:
         raise ValueError("Cannot aggregate metrics without any cases.")
@@ -135,14 +165,18 @@ def aggregate_metrics(metrics: list[dict[str, object]]) -> dict[str, object]:
         "relevance",
         "coherence",
         "fluency",
+        "groundedness",
+        "completeness",
     ):
         values: list[float] = []
         for metric in metrics:
             value = metric[name]
+            if name == "groundedness" and value is None:
+                continue
             if not isinstance(value, (int, float)):
                 raise ValueError(f"Metric {name} must be numeric.")
             values.append(value)
-        aggregate[name] = sum(values) / len(values)
+        aggregate[name] = sum(values) / len(values) if values else None
         if name == "latency_seconds":
             ordered = sorted(values)
             aggregate["latency_median_seconds"] = median(ordered)
