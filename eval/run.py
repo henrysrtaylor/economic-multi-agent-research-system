@@ -44,12 +44,12 @@ def _run_cases(
         results.append(result)
         trace: dict[str, object] = {"agents": [], "tools": []}
         traces.append({"id": case["id"], "seq_id": case["seq_id"], "trace": trace})
-        
+
         user_input = case["input"]
         print(f"Case {case['id']}: {user_input}")
         if not isinstance(user_input, str):
             raise ValueError(f"Case {case['id']} input must be a string.")
-        
+
         started = perf_counter()
         current_trace = investigation_trace.set(trace)
         try:
@@ -57,28 +57,28 @@ def _run_cases(
         finally:
             investigation_trace.reset(current_trace)
         result["response"] = response
-        
+
         latency_seconds = perf_counter() - started
         print(f"\tLatency: {latency_seconds:.2f} seconds")
-        
+
         required_tools = case["required_tools"]
         tool_routing = check_tool_routing(required_tools, trace)
         print(f"\tTool routing: {tool_routing}")
-        
+
         agent_coverage = check_agent_coverage(case["required_agents"], trace)
         print(f"\tAgent coverage: {agent_coverage}")
-        
+
         decisions = extract_decisions(trace)
         print(f"\tDecisions: {decisions}")
-        
+
         verdict_accuracy = check_verdict_accuracy(
             case["expected_overall_decision"], decisions
         )
         print(f"\tVerdict accuracy: {verdict_accuracy}")
-        
+
         tool_failures = calculate_tool_failure_rate(trace)
         print(f"\tTool-attempt failures: {tool_failures}")
-        
+
         result.update(
             {
                 "decisions": decisions,
@@ -88,7 +88,7 @@ def _run_cases(
                 "tool_failures": tool_failures,
             }
         )
-        
+
         relevance = evaluate_relevance(user_input, response)
         result["relevance"] = relevance
         relevance_score = relevance.get("relevance")
@@ -102,7 +102,7 @@ def _run_cases(
                 f"Case {case['id']} relevance judgment is invalid: {relevance}"
             )
         print(f"\tRelevance: {relevance_score}/5")
-        
+
         coherence = evaluate_coherence(user_input, response)
         result["coherence"] = coherence
         coherence_score = coherence.get("coherence")
@@ -116,7 +116,7 @@ def _run_cases(
                 f"Case {case['id']} coherence judgment is invalid: {coherence}"
             )
         print(f"\tCoherence: {coherence_score}/5")
-        
+
         fluency = evaluate_fluency(response)
         result["fluency"] = fluency
         fluency_score = fluency.get("fluency")
@@ -130,7 +130,7 @@ def _run_cases(
                 f"Case {case['id']} fluency judgment is invalid: {fluency}"
             )
         print(f"\tFluency: {fluency_score}/5")
-        
+
         context = extract_groundedness_context(trace)
         groundedness_score = None
         if context == "[]":
@@ -154,7 +154,7 @@ def _run_cases(
                     f"{groundedness}"
                 )
             print(f"\tGroundedness: {groundedness_score}/5")
-        
+
         required_facts = case["required_report_facts"]
         if not isinstance(required_facts, list) or any(
             not isinstance(fact, str) for fact in required_facts
