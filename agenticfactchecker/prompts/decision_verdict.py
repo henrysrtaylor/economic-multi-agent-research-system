@@ -6,6 +6,8 @@ decision_verdict = {
         "instructions": (
             "Assess the original claim using only the supplied evidence. "
             "Check dates, units, scope and limitations. "
+            "Use state.current_date as today's date; distinguish forecasts and "
+            "incomplete current-year data from actuals, not as future-year data. "
             "Do not treat missing evidence as evidence against the claim. "
             "Classify only the claim in state.claim, whether it is an overall "
             "claim or a sub-claim; the report may contain evidence for other parts. "

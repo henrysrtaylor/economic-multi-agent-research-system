@@ -11,7 +11,7 @@ class ChatConfig:
 
     MAX_HISTORY = 20
     MAX_TOTAL_TOOL_CALLS = 50
-    SHOW_THINKING = True
+    MAX_RESEARCHER_TOOL_CALLS = 40
 
     # Block at or above: 2=low, 4=medium, 6=high.
     CONTENT_SAFETY_THRESHOLDS = {

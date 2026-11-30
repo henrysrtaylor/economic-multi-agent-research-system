@@ -17,7 +17,6 @@ from .world_bank import (
 orchestrator_tools = [researcher, decision_verdict]
 
 researcher_tools = [
-    list_indicators_world_bank,
     research_world_bank,
     research_web_news,
     critic,

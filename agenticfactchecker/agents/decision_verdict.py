@@ -1,6 +1,7 @@
 """One-shot verdict classification using Foundry's native decision API."""
 
 import json
+from datetime import date
 
 from openai import OpenAI
 
@@ -21,7 +22,11 @@ class DecisionVerdictAgent:
 
         payload = {
             "model": self.model,
-            "state": {"claim": claim, "report": evidence_report},
+            "state": {
+                "claim": claim,
+                "report": evidence_report,
+                "current_date": date.today().isoformat(),
+            },
             "questions": self.system_prompt,
         }
         response = self.client.post("systemone", body=payload, cast_to=dict)

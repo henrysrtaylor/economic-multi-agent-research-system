@@ -2,8 +2,7 @@
 
 import json
 import os
-from collections.abc import Generator
-from contextlib import contextmanager
+from contextvars import ContextVar
 
 import requests
 from dotenv import load_dotenv
@@ -12,20 +11,20 @@ load_dotenv()
 
 TOOL_ATTEMPTS = 2
 REQUEST_TIMEOUT = 45
-_tool_budget: dict[str, int] = {}
-
-
-@contextmanager
-def tool_budget(limit: int) -> Generator[None]:
-    """Share one tool allowance across an investigation and its nested agents."""
-    if type(limit) is not int or limit <= 0:
-        raise ValueError("The investigation tool budget must be a positive integer.")
-    previous_budget = _tool_budget.copy()
-    _tool_budget["remaining"] = limit
-    try:
-        yield
-    finally:
-        _tool_budget.clear()
+# when .reset is called on ContextVar - previous values are restored (before .set).
+# this means default == None, so we can reset the context to None and then
+# the execution will return None. We can then have a certain path
+# eg path: if None, dont do something
+overall_tool_budget = ContextVar("overall_tool_budget", default=None)
+researcher_tool_budget = ContextVar("researcher_tool_budget", default=None)
+investigation_trace = ContextVar("investigation_trace", default=None)
+AGENT_TOOL_NAMES = {
+    "researcher": "researcher",
+    "research_world_bank": "world_bank",
+    "research_web_news": "web_news",
+    "critic": "critic",
+    "decision_verdict": "decision_verdict",
+}
 
 
 def get_required_env(name: str) -> str:
@@ -88,19 +87,75 @@ def parse_tool_arguments(raw_arguments: str, default: dict | None = None) -> dic
 
 # Define tool calling
 def run_tool_call(call, tools_by_name: dict) -> str:
+    record: dict[str, object] | None = None
+    result = None
+    overall_budget = overall_tool_budget.get()
+    researcher_budget = researcher_tool_budget.get()
+    remaining = (
+        overall_budget["remaining"] if overall_budget is not None else "not configured"
+    )
+    # TODO: REMOVE AND MOVE TO STREAMING BACK TO FRONTEND AND ADD THINKING signal
+    print(
+        f"[Tool call] {call.function.name} "
+        f"{call.function.arguments}"
+        f"(budget before call: {remaining})",
+        flush=True,
+    )
     try:
+        trace = investigation_trace.get()
+        agent_name = AGENT_TOOL_NAMES.get(call.function.name)
+        if trace is not None and agent_name is None:
+            record = {
+                "tool": call.function.name,
+                "arguments": call.function.arguments,
+            }
+            trace["tools"].append(record)
         tool = tools_by_name.get(call.function.name, None)
         if tool is None:
-            return (
+            result = (
                 f"[Tool Failure]: Unknown tool. Available tools: {list(tools_by_name)}"
             )
+            return result
         arguments = parse_tool_arguments(call.function.arguments)
-        if not _tool_budget:
-            return "[Tool Failure]: No investigation tool budget was configured."
-        if _tool_budget["remaining"] <= 0:
-            return "[Tool Failure]: Investigation tool-call budget exhausted."
-        _tool_budget["remaining"] -= 1
-        return str(tool.invoke(arguments))
+        if record is not None:
+            record["arguments"] = arguments
+        if overall_budget is None:  # has to be set
+            result = "[Tool Failure]: No investigation tool budget was configured."
+            return result
+        if overall_budget["remaining"] <= 0:  # must be above 0
+            result = "[Tool Failure]: Investigation tool-call budget exhausted."
+            return result
+        if researcher_budget is not None:  # does not need to be a researcher call
+            remaining = researcher_budget["remaining"]
+            if remaining <= 0:
+                result = "[Tool Failure]: Researcher tool-call budget exhausted."
+                return result
+            researcher_budget["remaining"] -= 1
+        overall_budget["remaining"] -= 1
+
+        if trace is not None and agent_name is not None:
+            record = {
+                "agent": agent_name,
+                "arguments": arguments,
+            }
+            trace["agents"].append(record)
+        result = str(tool.invoke(arguments))
+        if record is not None:
+            # dict are mutable so can change them in place
+            record["result"] = result
+        return result
 
     except Exception as e:  # if cannot read args or other exceptions
-        return f"[Tool Failure]: {call.function.name} failed: {e}"
+        if record is not None:
+            record["error"] = str(e)
+        result = f"[Tool Failure]: {call.function.name} failed: {e}"
+        return result
+    finally:
+        if record is not None and agent_name is None:
+            record["status"] = (
+                "failed"
+                if result is None or result.startswith("[Tool Failure]")
+                else "success"
+            )
+            if result is not None:
+                record["result"] = result

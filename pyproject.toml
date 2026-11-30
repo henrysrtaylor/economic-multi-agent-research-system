@@ -5,6 +5,8 @@ description = "A modern Python project starter templateMulti-agent fact-verifica
 readme = "README.md"
 requires-python = ">=3.14"
 dependencies = [
+    "fastapi>=0.115.0",
+    "uvicorn>=0.30.0",
     "pydantic>=2.0.0",
     "langgraph>=1.2.18",
     "openai>=1.88.0",
@@ -18,7 +20,12 @@ requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [tool.uv]
+default-groups = ["dev"]
 link-mode = "copy"
+
+[[tool.uv.index]]
+url = "https://packagefeedproxy.microsoft.io/pypi/simple"
+default = true
 
 # Configured for your root `project_name` package
 [tool.hatch.build.targets.wheel]
@@ -27,9 +34,13 @@ packages = ["agenticfactchecker"]
 # Development Dependencies (installed via `uv sync`)
 [dependency-groups]
 dev = [
+    "httpx>=0.27.0",
     "pytest>=8.0.0",
     "pytest-cov>=4.1.0",
     "ruff>=0.3.0",
+]
+eval = [
+    "azure-ai-evaluation>=1.18.12",
 ]
 
 # Ruff Linter & Formatter Configuration

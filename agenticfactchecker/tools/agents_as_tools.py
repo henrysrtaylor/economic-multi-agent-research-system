@@ -1,4 +1,7 @@
-"""Agent as tools."""
+"""Agent as tools.
+
+Does not count towards tool budget.
+"""
 
 from langchain_core.messages import HumanMessage
 from langchain_core.tools import tool
@@ -6,7 +9,7 @@ from langchain_core.tools import tool
 
 # Decision model. Evaluates evidence and provides probability.
 @tool
-def decision_verdict(claim: str, evidence_report: str) -> str:
+def decision_verdict(claim: str, evidence_report: str, is_overall: bool) -> str:
     """Assign an evidence-based verdict to a claim after research and review.
 
     Use after the researcher has gathered evidence and addressed material critic
@@ -37,6 +40,8 @@ def decision_verdict(claim: str, evidence_report: str) -> str:
             passages; supporting source URLs and available dates; calculations,
             assumptions, methodology caveats, contradictions and missing data.
             Label estimates, proxies and unavailable metadata explicitly.
+        is_overall: True for the complete original claim, False for a sub-claim.
+            This marks the call in the trace; it is not sent to the decision model.
 
     Returns:
         A JSON string containing the decision answer: a choice from Strong
@@ -85,8 +90,20 @@ def researcher(research_claim: str) -> str:
     """
     # Imported here to avoid a circular import (agents -> tools -> agents).
     from agenticfactchecker.agents import agent_builder
+    from agenticfactchecker.chat.config import ChatConfig
+    from agenticfactchecker.tools.common import researcher_tool_budget
 
-    return agent_builder("researcher").run([HumanMessage(content=research_claim)])
+    if type(ChatConfig.MAX_RESEARCHER_TOOL_CALLS) is not int or (
+        ChatConfig.MAX_RESEARCHER_TOOL_CALLS <= 0
+    ):
+        raise ValueError("The researcher tool budget must be a positive integer.")
+    current_researcher_budget = researcher_tool_budget.set(
+        {"remaining": ChatConfig.MAX_RESEARCHER_TOOL_CALLS}
+    )
+    try:
+        return agent_builder("researcher").run([HumanMessage(content=research_claim)])
+    finally:
+        researcher_tool_budget.reset(current_researcher_budget)
 
 
 # Reviewer of the researcher's draft
@@ -122,12 +139,18 @@ def critic(draft_report: str) -> str:
 # Data finder for world bank stats
 @tool
 def research_world_bank(sub_claim: str) -> str:
-    """Find economic statistics relevant to ONE self-contained claim.
+    """Find economic statistics for a self-contained evidence request.
 
     Use only for claims that economic data (GDP, inflation, unemployment, etc.)
     can test. Not for dates, general knowledge, or opinions.
 
-    The claim may involve several countries or compare them, e.g.
+    Group related statistical needs for the same countries and period in one
+    request, even if they support several sub-claims. For example, request UK
+    GDP levels, growth, relevant per-person measures and migration trends for
+    2022-2026 together, not in separate calls for each indicator. The specialist
+    browses the catalogue, selects indicators and looks up country codes.
+
+    The request may involve several countries or compare them, e.g.
     "UK GDP vs Finland GDP in 1998" or "UK CPI inflation 2019-2021".
     Put the countries, the measure and the time period in the claim. Returns
     figures with units and source URLs, or says that no data is available.

@@ -1,4 +1,5 @@
 import re
+from datetime import date
 from typing import TYPE_CHECKING
 
 from langchain_core.messages import (
@@ -14,13 +15,16 @@ from openai import OpenAI
 from agenticfactchecker.tools.common import parse_tool_arguments, run_tool_call
 
 if TYPE_CHECKING:  # imported for type checkers only
+    from openai.types.chat import ChatCompletionMessage, ChatCompletionMessageToolCall
     from openai.types.chat.chat_completion import Choice
 
 THINK_BLOCK = re.compile(r"<think>(.*?)</think>", re.DOTALL)
 
 
-def split_reasoning(reply) -> tuple[str, str]:
-    """Return (reasoning, answer) from a model reply.
+def split_response(
+    reply: ChatCompletionMessage,
+) -> tuple[list[ChatCompletionMessageToolCall], str, str]:
+    """Return (tool_calls, reasoning, content) from a model reply.
 
     Reasoning comes from a separate field if the provider sends one, and from
     <think>...</think> tags in the content otherwise. Tags are removed from the answer.
@@ -46,7 +50,7 @@ def split_reasoning(reply) -> tuple[str, str]:
         parts.append(tail)
 
     reasoning = "\n".join(p.strip() for p in [field, *parts] if p.strip())
-    return reasoning, content.strip()
+    return reply.tool_calls or [], reasoning, content.strip()
 
 
 class BaseAgent:
@@ -62,7 +66,6 @@ class BaseAgent:
         reasoning_effort: str,
         max_tokens: int,
         max_loop_model_calls: int,
-        show_thinking: bool = False,
     ):
         self.client = client
         self.model = model
@@ -71,8 +74,6 @@ class BaseAgent:
         self.reasoning_effort = reasoning_effort
         self.max_tokens = max_tokens
         self.max_loop_model_calls = max_loop_model_calls
-        # Print the agent's thinking and tool calls as it runs.
-        self.show_thinking = show_thinking
 
         # tool_schemas: sent to model so it knows which tools exist
         # tools_by_name: lookup to find the python function when
@@ -86,25 +87,24 @@ class BaseAgent:
         if self.tool_schemas:  # some providers reject an empty tools list
             kwargs["tools"] = self.tool_schemas
 
+        system_prompt = (
+            f"Current date: {date.today().isoformat()}. "
+            "Use this date for relative periods and source dates. "
+            "Distinguish forecasts and incomplete current-year data from actuals; "
+            "an unavailable annual figure does not make the current year future.\n\n"
+            f"{self.system_prompt}"
+        )
         completion = self.client.chat.completions.create(
             model=self.model,
             temperature=self.temperature,
             reasoning_effort=self.reasoning_effort,
             max_tokens=self.max_tokens,
             messages=convert_to_openai_messages(
-                [SystemMessage(content=self.system_prompt), *messages]
+                [SystemMessage(content=system_prompt), *messages]
             ),
             **kwargs,
         )
         return completion.choices[0]
-
-    def _show_step(self, reasoning: str, calls: list) -> None:
-        """Print the agent's thinking and the tools it is calling."""
-        name = type(self).__name__
-        if reasoning:
-            print(f"\n[{name} thinking] {reasoning}")
-        if calls:
-            print(f"[{name} calling] {', '.join(c.function.name for c in calls)}")
 
     def run(self, messages: list) -> str:
         """Run the agent loop until the model answers without tool calls or
@@ -113,12 +113,7 @@ class BaseAgent:
 
         for _ in range(self.max_loop_model_calls):
             choice = self._call_model(messages)
-            reply = choice.message
-            calls = reply.tool_calls or []
-            reasoning, content = split_reasoning(reply)
-
-            if self.show_thinking:  # before any return, so the final step is shown
-                self._show_step(reasoning, calls)
+            calls, _, content = split_response(choice.message)
 
             # if finish is due to token limits
             if choice.finish_reason == "length":
