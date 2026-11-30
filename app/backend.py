@@ -17,7 +17,7 @@ from pydantic import BaseModel, StringConstraints
 
 from agenticfactchecker.agents import agent_builder
 from agenticfactchecker.agents.base import BaseAgent
-from agenticfactchecker.chat.pipeline import ChatBlockedError, chat_logic
+from agenticfactchecker.utils.pipeline import ChatBlockedError, chat_logic
 
 load_dotenv()
 
@@ -57,7 +57,7 @@ def chat(request: ChatRequest) -> ChatResponse:
     messages = conversations.get(conversation_id, [])
 
     try:
-        response, updated_messages, _ = chat_logic(
+        response, updated_messages = chat_logic(
             request.message, messages, get_orchestrator()
         )
     except ChatBlockedError as error:

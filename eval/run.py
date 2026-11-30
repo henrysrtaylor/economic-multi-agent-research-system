@@ -1,5 +1,7 @@
 """Run single-turn golden cases and display their answers and traces."""
 
+import sys
+from pathlib import Path
 from time import perf_counter
 
 from agenticfactchecker.evaluation.judges import (
@@ -21,35 +23,72 @@ from agenticfactchecker.evaluation.utils import (
     run_case,
     save_results,
 )
+from agenticfactchecker.tools.common import investigation_trace
 
 
-def main() -> None:
-    results = []
-    metrics = []
-    traces = []
+def _run_cases(
+    results: list[dict[str, object]],
+    metrics: list[dict[str, object]],
+    traces: list[dict[str, object]],
+    run_directory: Path,
+) -> None:
     for case in load_dataset():
-        print(f"Case {case['id']}: {case['input']}")
+        result: dict[str, object] = {
+            "id": case["id"],
+            "seq_id": case["seq_id"],
+            "input": case["input"],
+            "status": "running",
+        }
+        results.append(result)
+        trace: dict[str, object] = {"agents": [], "tools": []}
+        traces.append({"id": case["id"], "seq_id": case["seq_id"], "trace": trace})
+        
         user_input = case["input"]
+        print(f"Case {case['id']}: {user_input}")
         if not isinstance(user_input, str):
             raise ValueError(f"Case {case['id']} input must be a string.")
+        
         started = perf_counter()
-        response, trace = run_case(user_input)
+        current_trace = investigation_trace.set(trace)
+        try:
+            response = run_case(user_input)
+        finally:
+            investigation_trace.reset(current_trace)
+        result["response"] = response
+        
         latency_seconds = perf_counter() - started
         print(f"\tLatency: {latency_seconds:.2f} seconds")
+        
         required_tools = case["required_tools"]
         tool_routing = check_tool_routing(required_tools, trace)
         print(f"\tTool routing: {tool_routing}")
+        
         agent_coverage = check_agent_coverage(case["required_agents"], trace)
         print(f"\tAgent coverage: {agent_coverage}")
+        
         decisions = extract_decisions(trace)
         print(f"\tDecisions: {decisions}")
+        
         verdict_accuracy = check_verdict_accuracy(
             case["expected_overall_decision"], decisions
         )
         print(f"\tVerdict accuracy: {verdict_accuracy}")
+        
         tool_failures = calculate_tool_failure_rate(trace)
         print(f"\tTool-attempt failures: {tool_failures}")
+        
+        result.update(
+            {
+                "decisions": decisions,
+                "tool_routing": tool_routing,
+                "agent_coverage": agent_coverage,
+                "decision": verdict_accuracy,
+                "tool_failures": tool_failures,
+            }
+        )
+        
         relevance = evaluate_relevance(user_input, response)
+        result["relevance"] = relevance
         relevance_score = relevance.get("relevance")
         if (
             relevance.get("relevance_status") != "completed"
@@ -61,7 +100,9 @@ def main() -> None:
                 f"Case {case['id']} relevance judgment is invalid: {relevance}"
             )
         print(f"\tRelevance: {relevance_score}/5")
+        
         coherence = evaluate_coherence(user_input, response)
+        result["coherence"] = coherence
         coherence_score = coherence.get("coherence")
         if (
             coherence.get("coherence_status") != "completed"
@@ -73,7 +114,9 @@ def main() -> None:
                 f"Case {case['id']} coherence judgment is invalid: {coherence}"
             )
         print(f"\tCoherence: {coherence_score}/5")
+        
         fluency = evaluate_fluency(response)
+        result["fluency"] = fluency
         fluency_score = fluency.get("fluency")
         if (
             fluency.get("fluency_status") != "completed"
@@ -85,6 +128,7 @@ def main() -> None:
                 f"Case {case['id']} fluency judgment is invalid: {fluency}"
             )
         print(f"\tFluency: {fluency_score}/5")
+        
         context = extract_groundedness_context(trace)
         groundedness_score = None
         if context == "[]":
@@ -95,6 +139,7 @@ def main() -> None:
             print("\tGroundedness: unavailable (no evidence)")
         else:
             groundedness = evaluate_groundedness(response, context)
+            result["groundedness"] = groundedness
             groundedness_score = groundedness.get("groundedness")
             if (
                 groundedness.get("groundedness_status") != "completed"
@@ -107,6 +152,7 @@ def main() -> None:
                     f"{groundedness}"
                 )
             print(f"\tGroundedness: {groundedness_score}/5")
+        
         required_facts = case["required_report_facts"]
         if not isinstance(required_facts, list) or any(
             not isinstance(fact, str) for fact in required_facts
@@ -115,6 +161,7 @@ def main() -> None:
                 f"Case {case['id']} required report facts must be strings."
             )
         completeness = evaluate_completeness(required_facts, response)
+        result["completeness"] = completeness
         completeness_score = completeness.get("completeness")
         if (
             isinstance(completeness_score, bool)
@@ -126,11 +173,9 @@ def main() -> None:
             )
         print(f"\tCompleteness: {completeness_score:.2f}")
 
-        results.append(
+        result.update(
             {
-                "id": case["id"],
-                "seq_id": case["seq_id"],
-                "input": user_input,
+                "status": "completed",
                 "response": response,
                 "decisions": decisions,
                 "tool_routing": tool_routing,
@@ -162,11 +207,39 @@ def main() -> None:
                 "completeness": completeness_score,
             }
         )
-        traces.append({"id": case["id"], "seq_id": case["seq_id"], "trace": trace})
-    metrics.append(aggregate_metrics(metrics))
-    print(
-        f"Saved results, metrics and traces to {save_results(results, metrics, traces)}"
-    )
+        save_results(
+            results,
+            [*metrics, aggregate_metrics(metrics)],
+            traces,
+            run_directory=run_directory,
+        )
+
+
+def main() -> None:
+    results: list[dict[str, object]] = []
+    metrics: list[dict[str, object]] = []
+    traces: list[dict[str, object]] = []
+    run_directory = save_results(results, metrics, traces)
+    print(f"Saving results, metrics and traces to {run_directory}", flush=True)
+    try:
+        _run_cases(results, metrics, traces, run_directory)
+    except BaseException as exc:
+        if results and results[-1]["status"] == "running":
+            results[-1].update(
+                {
+                    "status": "failed",
+                    "error": {"type": type(exc).__name__, "message": str(exc)},
+                }
+            )
+        save_results(
+            results,
+            [*metrics, aggregate_metrics(metrics)] if metrics else [],
+            traces,
+            run_directory=run_directory,
+        )
+        print(f"Run aborted; partial output saved to {run_directory}", file=sys.stderr)
+        raise
+    print(f"Saved results, metrics and traces to {run_directory}")
 
 
 if __name__ == "__main__":

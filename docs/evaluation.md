@@ -127,30 +127,30 @@ and ordinary-tool outcomes.
 
 The [`investigation_trace` ContextVar](../agenticfactchecker/tools/common.py)
 holds the trace for the active execution context. The
-[chat pipeline](../agenticfactchecker/utils/pipeline.py) creates a fresh trace
-dictionary per turn and installs it with `.set()`. Nested calls access that same
+[evaluation runner](../eval/run.py) creates a fresh trace
+dictionary per case and installs it with `.set()`. Nested calls access that same
 dictionary, so their records accumulate in one investigation. Records are
 appended before invocation and updated with their results or errors. The
 previous context is restored with `.reset()` in `finally`.
 
 ### Trace configuration
 
-`chat_logic` accepts the optional keyword argument `collect_trace`, defaulting
-to `False`:
+The evaluation runner owns the trace scope:
 
 ```python
-response, history, trace = chat_logic(
-    user_input,
-    messages,
-    orchestrator,
-    collect_trace=True,
-)
+trace = {"agents": [], "tools": []}
+token = investigation_trace.set(trace)
+try:
+    response = run_case(user_input)
+finally:
+    investigation_trace.reset(token)
 ```
 
-- `True`: returns a trace with `agents` and `tools` lists.
-- `False`, or omitted: returns `None` for the trace and skips recording.
-- The evaluation helper `run_case` explicitly enables tracing because its
-  metrics depend on it.
+Neither `run_case` nor `chat_logic` accepts trace arguments. Tools read the
+active dictionary directly from the ContextVar. The runner retains its own
+reference, so it can save partial records after an exception even after the
+context is reset. Ordinary backend requests do not install a trace; the
+ContextVar defaults to `None`, which disables recording.
 
 ### What is recorded
 
@@ -179,7 +179,7 @@ credentials or authentication headers into datasets or artifacts.
 
 ## Local output per run
 
-Each completed run creates a unique timestamped directory:
+Each run creates a unique timestamped directory before executing cases:
 
 ```text
 eval\
@@ -210,9 +210,20 @@ The aggregate row uses **`"id": "agg", "seq_id": "agg"`**. Match other rows
 across files by their numeric `(id, seq_id)`; the aggregate has no corresponding
 result or trace.
 
-Files are written **after all cases finish**. An exception can abort the run
-before any output is saved. Previous run directories are not overwritten.
-Incremental saving and partial-failure recovery are listed under TODO.
+Files are updated after each completed case in the same run directory. Each
+file is written to a temporary file and then replaced, so an interrupted write
+does not truncate its previous snapshot. The three replacements are not a
+single transaction.
+
+If an investigation or evaluation raises, the runner saves the current case's
+partial trace, any returned response and recorded judge outputs, and an error
+type/message in `results.json`, then re-raises the error. This also covers
+`KeyboardInterrupt`; forced process termination and power loss cannot trigger
+failure saving. Trace records still in flight are not checkpointed during a case.
+Result rows have `status: "completed"` or `"failed"`. Failed cases have no metric
+row and are excluded from aggregates; if none completed, metrics is `[]`.
+Previous run directories are not overwritten. Saving requires a writable disk;
+storage failures still propagate.
 
 ## Implemented metrics
 
@@ -389,8 +400,8 @@ unless explicitly approved.
 
 ### Runner improvements
 
-- Save completed cases incrementally and retain partial traces on failures.
-- Add case-level failure handling without silently converting errors into scores.
+- Allow continuing after case-level failures; currently errors are saved and
+  re-raised without converting them into scores.
 - Validate dataset schema and unique IDs before calling paid services.
 - Preserve conversation history for sequential turns within each case.
 - Define N/A behavior for future semantic metrics and no-decision cases.
