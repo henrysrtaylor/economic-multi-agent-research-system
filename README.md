@@ -7,7 +7,6 @@ To work on:
 - async tool calls?
 - streaming tool calls to frontend (plan in docs/streaming)
 - MCP host?
-- frontend streamlit?
 - Containerise frontend and backend as microservices - network?
 - Docker compoase both at once?
 - change name? Economic multi agent research system? emars
@@ -20,9 +19,10 @@ To work on:
 - on topic first pass guardrail for eco fact checking
 - tool validation between - change contracts etc
 - if reject or something, any evidence what caused this? ie did migration cause NHS spending to icnrease >> NO, but here is what could have instead - so speculate other causes?
+- Why questions also not just claims fact checking, like how or what or why
 - This has happened up to now so what will happen if this trend continues based on X, Y, Z
 - Future trends? OECD SDMX, IMF Data API / DataMapper API or even linear reg?
-- Why questions also not just claims fact checking, like how or what or why
+- frontend streamlit?
 
 ----------------------- 
 
