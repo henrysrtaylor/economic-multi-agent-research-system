@@ -4,14 +4,7 @@ import sys
 from pathlib import Path
 from time import perf_counter
 
-from agenticfactchecker.evaluation.judges import (
-    evaluate_coherence,
-    evaluate_completeness,
-    evaluate_fluency,
-    evaluate_groundedness,
-    evaluate_relevance,
-)
-from agenticfactchecker.evaluation.utils import (
+from agenticfactchecker.evaluation.common import (
     aggregate_metrics,
     calculate_tool_failure_rate,
     check_agent_coverage,
@@ -22,6 +15,13 @@ from agenticfactchecker.evaluation.utils import (
     load_dataset,
     run_case,
     save_results,
+)
+from agenticfactchecker.evaluation.judges import (
+    evaluate_coherence,
+    evaluate_completeness,
+    evaluate_fluency,
+    evaluate_groundedness,
+    evaluate_relevance,
 )
 from agenticfactchecker.tools.common import investigation_trace
 
