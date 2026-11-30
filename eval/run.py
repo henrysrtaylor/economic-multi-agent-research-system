@@ -11,7 +11,7 @@ from agenticfactchecker.evaluation.judges import (
     evaluate_groundedness,
     evaluate_relevance,
 )
-from agenticfactchecker.evaluation.utils import (
+from agenticfactchecker.evaluation.common import (
     aggregate_metrics,
     calculate_tool_failure_rate,
     check_agent_coverage,
