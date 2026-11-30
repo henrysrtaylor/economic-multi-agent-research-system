@@ -4,8 +4,6 @@
 
 To work on:
 
-- evaluation setup
-- Better tests
 - async tool calls?
 - streaming tool calls to frontend (plan in docs/streaming)
 - MCP host?
