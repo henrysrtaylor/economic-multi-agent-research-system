@@ -3,17 +3,47 @@
 ## Overview
 
 The evaluation suite measures agent/tool selection, overall verdict accuracy,
-tool-attempt reliability and investigation latency. Planned semantic metrics
-are described in the [TODO section](#todo).
+tool-attempt reliability, investigation latency and report quality. It combines
+deterministic checks with LLM judges for relevance, coherence, fluency,
+groundedness and completeness.
 
 The runner is [eval/run.py](../eval/run.py), with loading, scoring and saving
-helpers in [eval/utils.py](../eval/utils.py). It runs sequentially and calls the
+helpers in [evaluation/utils.py](../agenticfactchecker/evaluation/utils.py) and
+judges in [evaluation/judges.py](../agenticfactchecker/evaluation/judges.py).
+It runs sequentially and calls the
 shared screened `chat_logic` directly, without the HTTP backend.
 Each case starts with a new orchestrator and empty conversation history.
 The runner supports single-turn evaluation only.
 
 The dataset and run artifacts are local. Investigations still call the configured
 model and research APIs; local storage does not mean offline inference.
+
+### Module layout
+
+```text
+agenticfactchecker\
+  evaluation\
+    __init__.py
+    judges.py
+    utils.py
+eval\
+  run.py
+  data\
+    raw.jsonl
+  runs\
+```
+
+- `agenticfactchecker.evaluation.judges` contains cached judge builders,
+  built-in evaluator wrappers, and the custom completeness schema and scoring.
+- `agenticfactchecker.evaluation.utils` contains dataset loading, investigation
+  execution, deterministic checks, evidence extraction, aggregation and saving.
+- `eval.run` is the command-line runner. It coordinates execution and evaluation.
+
+Evaluation helpers are part of the application package; datasets and generated
+artifacts remain outside it. Default data and output paths resolve to the
+repository's top-level `eval` directory relative to the helper module, not the
+shell's working directory. These defaults assume a source checkout; an installed
+wheel does not include the dataset or run directories.
 
 ## Golden dataset
 
@@ -35,12 +65,12 @@ sources and dates when adding cases or publishing dataset versions.
 | --- | --- | --- |
 | `id` | Numeric case identifier. | Connects the case, results, metrics and trace. |
 | `seq_id` | Numeric turn position, starting at `1`. | Identifies the turn; the runner does not preserve history between rows. |
-| `input` | Exact user question or claim, including relevant geography and dates. | Investigation input and future relevance evaluation. |
+| `input` | Exact user question or claim, including relevant geography and dates. | Investigation input, relevance and coherence evaluation. |
 | `expected_research_claim` | Expected self-contained claim passed to the researcher; `null` can represent no expected research call. | Reserved for question-parsing evaluation; not scored by the runner. |
 | `required_agents` | List of objects containing an `agent` name. An optional `caller` field is accepted. | Agent coverage checks names only; `caller` is ignored. |
 | `required_tools` | Object keyed by tool name, with an argument dictionary as each value. | Tool routing checks the keys only. Argument dictionaries are retained as authoring context, not scored. |
 | `expected_overall_decision` | One category for the complete user claim: `Strong accept`, `Weak accept`, `Neutral`, `Weak reject` or `Strong reject`. | Overall verdict accuracy. Sub-claims are not scored. |
-| `required_report_facts` | Individually checkable facts and caveats, including units, periods and numeric tolerances where necessary. | Reserved for report-completeness evaluation; not scored by the runner. |
+| `required_report_facts` | Non-empty list of individually checkable facts and caveats, including units, periods and numeric tolerances where necessary. | Report-completeness evaluation. |
 
 Each row must have a unique `(id, seq_id)` pair. The loader does not enforce
 uniqueness or validate the full schema. Supported cases are single-turn claims
@@ -156,7 +186,6 @@ eval\
   data\
     raw.jsonl
   run.py
-  utils.py
   runs\
     <run-id>\
       results.json
@@ -166,8 +195,8 @@ eval\
 
 | File | Contents |
 | --- | --- |
-| `results.json` | JSON array of detailed case results: `id`, `seq_id`, input, final response, extracted decisions, routing/coverage checks, overall decision comparison and failure counts. |
-| `metrics.json` | JSON array of numeric per-case scores, durations and counts, followed by the aggregate row. No explanations or nested judgments. |
+| `results.json` | JSON array of detailed case results: identifiers, input, final response, decisions, deterministic checks and full judge outputs, including explanations and per-fact completeness judgments. |
+| `metrics.json` | JSON array of per-case scores, durations and counts, followed by the aggregate row. Groundedness is `null` when evidence is unavailable. No explanations or nested judgments. |
 | `traces.jsonl` | One JSON object per line containing `id`, `seq_id` and the execution `trace`. |
 
 The detailed `decision` result contains `result`, `passed` and `expected`, with
@@ -187,8 +216,8 @@ Incremental saving and partial-failure recovery are listed under TODO.
 
 ## Implemented metrics
 
-Implemented metrics use deterministic Python checks. LLM-based evaluation is
-listed under TODO.
+Selection, verdict matching and execution metrics use deterministic Python
+checks. Report-quality metrics use the judges described below.
 
 | Metric key | Per-case calculation | Aggregate |
 | --- | --- | --- |
@@ -199,6 +228,44 @@ listed under TODO.
 | `latency_seconds` | `perf_counter()` difference around `run_case`, including orchestrator setup, screening, model calls and tool work; excluding metric checks and saving. | Mean duration. |
 | `tool_attempts` | Number of ordinary-tool attempts. | Sum across cases. |
 | `failed_tool_attempts` | Number of failed ordinary-tool attempts. | Sum across cases. |
+| `relevance` | Built-in judge evaluates whether the response addresses the user query, scored 1-5. | Mean score. |
+| `coherence` | Built-in judge evaluates logical organisation and consistency using query and response, scored 1-5. | Mean score. |
+| `fluency` | Built-in judge evaluates the response's language quality, scored 1-5. | Mean score. |
+| `groundedness` | Built-in judge compares the response with successful research-tool outputs, scored 1-5; `null` if no evidence is available. | Mean of available scores; `null` if none are available. |
+| `completeness` | Custom judge checks each gold fact; correctly present facts / required facts, scored 0-1. | Mean of case scores. |
+
+### Judge configuration and execution
+
+Install the optional evaluation dependencies with `uv sync --group eval`.
+Judges use `JUDGE_MODEL` on the resource configured by `FOUNDRY_URL`, with Entra
+authentication. In `.env`, `JUDGE_MODEL='${CHAT_MODEL}'` reuses the chat
+deployment; a separate judge deployment can be specified to keep evaluation
+fixed while changing agent models. Restart after changing configuration because
+judge builders are cached.
+
+The runner calls relevance, coherence, fluency, groundedness when evidence is
+available, and completeness after each investigation. All judge time is
+excluded from `latency_seconds`. SDK built-in evaluators use their default
+pass threshold of 3; full outputs retain explanations and threshold information,
+while metrics store raw scores.
+
+Groundedness context includes only successful `get_indicator_data_world_bank`
+and `search_web_news` attempts. Exact duplicate tool/argument/result records
+are removed. Full results, including returned source URLs and metadata, are
+preserved without truncation. Catalogue lookups, country-code lookups, failed
+attempts and agent summaries are excluded. Groundedness measures support from
+the supplied evidence, not independent source truth. No evidence skips the
+judge and records an explicit unavailable result with a `null` score.
+
+Completeness sends numbered `required_report_facts` and the final report to the
+judge using structured output. Pydantic validates `index`, `present` and `reason`;
+scoring additionally requires exactly one judgment per gold fact. Equivalent
+wording is allowed; missing or incorrect facts fail. Python calculates the
+fraction, so extra report content does not increase completeness.
+
+Judge exceptions and invalid outputs currently abort the run rather than create
+fallback scores. A relevance, fluency or coherence score is not a factual-accuracy
+check, and judge assessments require manual review.
 
 Routing measures selection, not successful execution. A correctly named tool
 with invalid arguments can pass routing and count as a failed attempt.
@@ -280,18 +347,15 @@ and decision reproduction are intentionally outside the current scope.
 
 ## TODO
 
-### LLM-as-judge metrics
+### Remaining judge work
 
-Use the [Azure AI Evaluation SDK](https://learn.microsoft.com/en-us/python/api/overview/azure/ai-evaluation-readme?view=azure-python)
-without replacing the current runner. Configure a separate judge deployment and
-verify model, Python and SDK compatibility before integration.
+Built-in report judges use the
+[Azure AI Evaluation SDK](https://learn.microsoft.com/en-us/python/api/overview/azure/ai-evaluation-readme?view=azure-python).
+The remaining planned semantic metric is question parsing.
 
 | Metric | Evaluator | Inputs | Planned output |
 | --- | --- | --- | --- |
 | Question parsing | Custom semantic judge, with deterministic missing/unexpected-call checks. | `expected_research_claim` and actual researcher `research_claim`. | Per-case pass/fail plus explanation; equivalent wording is allowed. |
-| Report completeness | Custom per-fact judge. | `required_report_facts` and final response. | Correctly expressed facts / required facts, with individual judgments. Extra facts do not increase the score. |
-| Groundedness | Built-in `GroundednessEvaluator`. | Final response and retrieved ordinary-tool evidence from the same run. | Built-in 1-5 score, explanation and configured pass/fail threshold. |
-| Relevance | Built-in `RelevanceEvaluator`. | Original user input, relevant prior user context when supported, and final response. | Built-in 1-5 score, explanation and configured pass/fail threshold. |
 
 For groundedness, gold report facts are not the evidence context. Use recorded
 source/tool outputs; agent summaries are not independent sources. Groundedness
@@ -341,7 +405,7 @@ From the repository root, configure service access as described in the
 [README](../README.md) and [API access notes](notes.md#api-access), then run:
 
 ```powershell
-uv run python -m eval.run
+uv run --group eval python -m eval.run
 ```
 
 The runner reads `eval\data\raw.jsonl`, enables tracing, prints case results and
@@ -358,9 +422,10 @@ model/API charges; it does not require starting the local backend.
    counts.
 3. Inspect the matching line in `traces.jsonl` for actual requests, tool results,
    rejections, error messages and the `is_overall` decision marker.
-4. Review the final report manually. Passing the implemented metrics does not
-   establish correct parsing, completeness, groundedness or relevance.
-   Automated evaluation of these properties is listed under TODO.
+4. Review the final report and judge explanations manually. Inspect individual
+   completeness judgments and whether groundedness used sufficient evidence.
+   High judge scores do not prove factual correctness; semantic question-parsing
+   evaluation remains unimplemented.
 5. Check that empty requirements or no-tool cases are not hiding missing gold
    expectations. A normal "no data" response is not an execution failure, but
    may explain an insufficient-evidence verdict.

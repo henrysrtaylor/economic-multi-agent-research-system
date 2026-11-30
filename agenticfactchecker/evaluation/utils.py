@@ -10,8 +10,9 @@ from agenticfactchecker.agents import agent_builder
 from agenticfactchecker.prompts.decision_verdict import decision_verdict
 from agenticfactchecker.utils.pipeline import chat_logic
 
-DATA_FILE = Path(__file__).parent / "data" / "raw.jsonl"
-RUNS_DIR = Path(__file__).parent / "runs"
+EVAL_DIR = Path(__file__).resolve().parents[2] / "eval"
+DATA_FILE = EVAL_DIR / "data" / "raw.jsonl"
+RUNS_DIR = EVAL_DIR / "runs"
 
 
 def load_dataset() -> list[dict[str, object]]:

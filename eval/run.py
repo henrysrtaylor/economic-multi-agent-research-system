@@ -2,14 +2,14 @@
 
 from time import perf_counter
 
-from eval.judges import (
+from agenticfactchecker.evaluation.judges import (
     evaluate_coherence,
     evaluate_completeness,
     evaluate_fluency,
     evaluate_groundedness,
     evaluate_relevance,
 )
-from eval.utils import (
+from agenticfactchecker.evaluation.utils import (
     aggregate_metrics,
     calculate_tool_failure_rate,
     check_agent_coverage,
