@@ -56,17 +56,28 @@ def test_chat_logic_does_not_run_agent_for_blocked_input(
     agent.run.assert_not_called()
 
 
-@pytest.mark.skip(reason="Exercise: implement empty-response test, then remove marker.")
-def test_chat_logic_rejects_empty_response(agent: Mock) -> None:
+@pytest.mark.parametrize("model_response", ["", "   "])
+def test_chat_logic_rejects_empty_response(agent: Mock, model_response: str) -> None:
     """Exercise: make agent.run return whitespace and expect ValueError.
 
     The agent fixture already makes input screening succeed.
     Assert the error is about an empty response.
     """
-    raise NotImplementedError("Write your test here.")
+    user_input = "Hi"
+    earlier_message = HumanMessage(content="Earlier question")
+    history = [earlier_message]
+
+    # mock agent response
+    agent.run.return_value = model_response
+
+    with pytest.raises(ValueError, match="The agent returned an empty response."):
+        pipeline.chat_logic(
+            user_input=user_input,
+            messages=history,
+            orchestratoragent=agent,
+        )
 
 
-@pytest.mark.skip(reason="Exercise: implement budget cleanup test, then remove marker.")
 def test_chat_logic_restores_budget_when_agent_raises(agent: Mock) -> None:
     """Exercise: set an outer budget, then make agent.run raise RuntimeError.
 
@@ -77,4 +88,30 @@ def test_chat_logic_restores_budget_when_agent_raises(agent: Mock) -> None:
     the test itself could leak state into later tests.
     Stretch: check the inner budget from a callable side_effect.
     """
-    raise NotImplementedError("Write your test here.")
+
+    user_input = "Hi"
+    history = []
+
+    # set side effect so it fails when called
+    agent.run.side_effect = RuntimeError("Model failed")
+
+    # token remembers what it was before set, ie None
+    token = pipeline.overall_tool_budget.set({"remaining": 99})
+
+    try:
+        with pytest.raises(RuntimeError, match="Model failed"):
+            pipeline.chat_logic(
+                user_input=user_input,
+                messages=history,
+                orchestratoragent=agent,
+            )
+
+        # we are testing internally chat_logic gets outter value
+        # Chat logic interally sets it to 5 via ChatConfig.MAX_TOTAL_TOOL_CALLS
+        # then resets it (again internally in chat_logic) back to ...99}
+        assert pipeline.overall_tool_budget.get() == {"remaining": 99}
+
+    # reset it back to original token value at .get
+    # not strictly neded for assertion test
+    finally:
+        pipeline.overall_tool_budget.reset(token)
