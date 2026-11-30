@@ -25,6 +25,8 @@ from agenticfactchecker.evaluation.utils import (
 )
 from agenticfactchecker.tools.common import investigation_trace
 
+SPLIT = "val"
+
 
 def _run_cases(
     results: list[dict[str, object]],
@@ -32,7 +34,7 @@ def _run_cases(
     traces: list[dict[str, object]],
     run_directory: Path,
 ) -> None:
-    for case in load_dataset():
+    for case in load_dataset(SPLIT):
         result: dict[str, object] = {
             "id": case["id"],
             "seq_id": case["seq_id"],
@@ -211,6 +213,7 @@ def _run_cases(
             results,
             [*metrics, aggregate_metrics(metrics)],
             traces,
+            split=SPLIT,
             run_directory=run_directory,
         )
 
@@ -219,7 +222,7 @@ def main() -> None:
     results: list[dict[str, object]] = []
     metrics: list[dict[str, object]] = []
     traces: list[dict[str, object]] = []
-    run_directory = save_results(results, metrics, traces)
+    run_directory = save_results(results, metrics, traces, split=SPLIT)
     print(f"Saving results, metrics and traces to {run_directory}", flush=True)
     try:
         _run_cases(results, metrics, traces, run_directory)
@@ -235,6 +238,7 @@ def main() -> None:
             results,
             [*metrics, aggregate_metrics(metrics)] if metrics else [],
             traces,
+            split=SPLIT,
             run_directory=run_directory,
         )
         print(f"Run aborted; partial output saved to {run_directory}", file=sys.stderr)

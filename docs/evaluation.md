@@ -31,6 +31,10 @@ eval\
   data\
     raw.jsonl
   runs\
+    val\
+      .gitkeep
+    test\
+      .gitkeep
 ```
 
 - `agenticfactchecker.evaluation.judges` contains cached judge builders,
@@ -59,21 +63,42 @@ manually reviewed evidence, not an agent's answer. The dataset contains
 World Bank cases. Statistical values can be revised; record verification
 sources and dates when adding cases or publishing dataset versions.
 
+### Validation and test splits
+
+The dataset contains **15 examples**: **5 validation** rows (`split: "val"`,
+IDs 1-5) and **10 held-out test** rows (`split: "test"`, IDs 6-15).
+Use validation cases when tuning prompts and evaluation rubrics. Reserve test
+cases for final comparisons; do not tune against their failures.
+
+Ideally, the dataset should contain **at least 50 examples**. Fifteen is an
+acceptable starting point for a personal project, but is too small to establish
+robust general performance. All current examples use World Bank tools; they
+cover different indicators, countries, comparisons and unit interpretations,
+but do not evaluate web/news research or the full range of verdict categories.
+
+Set the `SPLIT` constant near the top of [eval/run.py](../eval/run.py) to `"val"`
+(the default) or `"test"`. Only rows with that split are executed. Invalid split
+settings, missing/invalid row splits and empty selections raise errors before
+any investigation or judge call.
+
 ### What each case needs
 
 | Field | Contents | Use |
 | --- | --- | --- |
 | `id` | Numeric case identifier. | Connects the case, results, metrics and trace. |
 | `seq_id` | Numeric turn position, starting at `1`. | Identifies the turn; the runner does not preserve history between rows. |
+| `split` | `"val"` or `"test"`. | Selects which cases the runner executes and their output directory. |
 | `input` | Exact user question or claim, including relevant geography and dates. | Investigation input, relevance and coherence evaluation. |
 | `expected_research_claim` | Expected self-contained claim passed to the researcher; `null` can represent no expected research call. | Reserved for question-parsing evaluation; not scored by the runner. |
 | `required_agents` | List of objects containing an `agent` name. An optional `caller` field is accepted. | Agent coverage checks names only; `caller` is ignored. |
 | `required_tools` | Object keyed by tool name, with an argument dictionary as each value. | Tool routing checks the keys only. Argument dictionaries are retained as authoring context, not scored. |
 | `expected_overall_decision` | One category for the complete user claim: `Strong accept`, `Weak accept`, `Neutral`, `Weak reject` or `Strong reject`. | Overall verdict accuracy. Sub-claims are not scored. |
 | `required_report_facts` | Non-empty list of individually checkable facts and caveats, including units, periods and numeric tolerances where necessary. | Report-completeness evaluation. |
+| `verification` | `checked_on` date and public API `source_urls` used to verify gold facts. | Authoring provenance; not scored or passed to judges as research evidence. |
 
 Each row must have a unique `(id, seq_id)` pair. The loader does not enforce
-uniqueness or validate the full schema. Supported cases are single-turn claims
+uniqueness or validate the full schema; it validates the split field.
+Supported cases are single-turn claims
 with `seq_id: 1` and one gold overall decision. Greeting and clarification-only
 cases without a gold decision are not supported by verdict scoring.
 
@@ -86,6 +111,7 @@ the complete object on **one line** in the JSONL file.
 {
   "id": 1,
   "seq_id": 1,
+  "split": "val",
   "input": "According to World Bank data, UK real GDP grew by 5% in 2023.",
   "expected_research_claim": "Check whether World Bank data supports the claim that United Kingdom real GDP grew by 5% in 2023.",
   "required_agents": [
@@ -110,7 +136,13 @@ the complete object on **one line** in the JSONL file.
   "required_report_facts": [
     "World Bank data reports UK annual real GDP growth of approximately 0.27% in 2023, not 5%.",
     "The indicator measures annual inflation-adjusted GDP growth, not the level of GDP."
-  ]
+  ],
+  "verification": {
+    "checked_on": "2026-11-30",
+    "source_urls": [
+      "https://api.worldbank.org/v2/country/GBR/indicator/NY.GDP.MKTP.KD.ZG?format=json&source=2&date=2023"
+    ]
+  }
 }
 ```
 
@@ -187,10 +219,18 @@ eval\
     raw.jsonl
   run.py
   runs\
-    <run-id>\
-      results.json
-      metrics.json
-      traces.jsonl
+    val\
+      .gitkeep
+      <run-id>\
+        results.json
+        metrics.json
+        traces.jsonl
+    test\
+      .gitkeep
+      <run-id>\
+        results.json
+        metrics.json
+        traces.jsonl
 ```
 
 | File | Contents |
@@ -224,6 +264,11 @@ Result rows have `status: "completed"` or `"failed"`. Failed cases have no metri
 row and are excluded from aggregates; if none completed, metrics is `[]`.
 Previous run directories are not overwritten. Saving requires a writable disk;
 storage failures still propagate.
+
+Validation and test runs are stored separately under `eval\runs\val` and
+`eval\runs\test`. Each folder has a tracked `.gitkeep`; generated run files
+remain ignored by Git. Older run directories at the root of `eval\runs` are
+left unchanged.
 
 ## Implemented metrics
 
@@ -356,72 +401,22 @@ problems and behave reliably, beyond agent/tool-name coverage.
 Tool-argument scoring, caller-aware agent routing, individual agent/tool latency
 and decision reproduction are intentionally outside the current scope.
 
-## TODO
-
-### Remaining judge work
-
-Built-in report judges use the
-[Azure AI Evaluation SDK](https://learn.microsoft.com/en-us/python/api/overview/azure/ai-evaluation-readme?view=azure-python).
-The remaining planned semantic metric is question parsing.
-
-| Metric | Evaluator | Inputs | Planned output |
-| --- | --- | --- | --- |
-| Question parsing | Custom semantic judge, with deterministic missing/unexpected-call checks. | `expected_research_claim` and actual researcher `research_claim`. | Per-case pass/fail plus explanation; equivalent wording is allowed. |
-
-For groundedness, gold report facts are not the evidence context. Use recorded
-source/tool outputs; agent summaries are not independent sources. Groundedness
-does not independently establish whether an original source is true.
-
-Store explanations and per-fact judgments in results, with raw numeric scores
-in metrics. Judge calls should operate on saved outputs where possible, so
-re-evaluation does not require another investigation. Keep judge time and cost
-separate from investigation latency. Judge calls still send their evaluation
-inputs to the configured model; keep hosted artifact tracing/upload disabled
-unless explicitly approved.
-
-### Dataset expansion and train/test split
-
-- Expand beyond the current two cases using manually verified API/tool evidence.
-  Cover comparisons, trends, multi-part claims, misleading wording,
-  insufficient/conflicting evidence and tool failures.
-- Include cases discovered through real use. Review inputs for sensitive content
-  before committing them.
-- Split into development/train and held-out test files. Here "train" means cases
-  used for prompt/rubric tuning; model training is not required.
-- A starting target is 30 development cases and 5 held-out cases. Coverage and
-  quality matter more than reaching a particular count.
-- Keep all turns of a case in the same split. Do not tune prompts or evaluator
-  rubrics using held-out test failures.
-- Freeze and version dataset releases. Record verification sources/dates,
-  application revision, evaluator version, judge deployment and relevant
-  settings with runs; run manifests are not implemented yet.
-- Compare baseline and candidate on the same dataset release and split.
-  Repeatedly tuned cases are regression/development cases, not independent tests.
-
-### Runner improvements
-
-- Allow continuing after case-level failures; currently errors are saved and
-  re-raised without converting them into scores.
-- Validate dataset schema and unique IDs before calling paid services.
-- Preserve conversation history for sequential turns within each case.
-- Define N/A behavior for future semantic metrics and no-decision cases.
-  Current routing empty-requirement scores and no-tool failure rates remain as
-  documented above.
-
 ## Running and reviewing
 
 ### Run
 
 From the repository root, configure service access as described in the
-[README](../README.md) and [API access notes](notes.md#api-access), then run:
+[README](../README.md) and [API access notes](notes.md#api-access). Choose
+`SPLIT = "val"` or `SPLIT = "test"` in [eval/run.py](../eval/run.py), then run:
 
 ```powershell
 uv run --group eval python -m eval.run
 ```
 
-The runner reads `eval\data\raw.jsonl`, enables tracing, prints case results and
-writes the three output files under `eval\runs\<run-id>`. Dataset, split and
-judge configuration are not exposed as command-line options. A live run can incur
+The runner reads matching rows from `eval\data\raw.jsonl`, enables tracing,
+prints case results and writes the three output files under
+`eval\runs\<split>\<run-id>`. Dataset, split and judge configuration are not
+exposed as command-line options. A live run can incur
 model/API charges; it does not require starting the local backend.
 
 ### Review

@@ -16,9 +16,20 @@ DATA_FILE = EVAL_DIR / "data" / "raw.jsonl"
 RUNS_DIR = EVAL_DIR / "runs"
 
 
-def load_dataset() -> list[dict[str, object]]:
+def load_dataset(split: str) -> list[dict[str, object]]:
+    if split not in ("val", "test"):
+        raise ValueError("Evaluation split must be 'val' or 'test'.")
     with DATA_FILE.open(encoding="utf-8") as dataset:
-        return [json.loads(line) for line in dataset]
+        cases = [json.loads(line) for line in dataset]
+    if any(
+        not isinstance(case, dict) or case.get("split") not in ("val", "test")
+        for case in cases
+    ):
+        raise ValueError("Every evaluation case must have split 'val' or 'test'.")
+    selected = [case for case in cases if case["split"] == split]
+    if not selected:
+        raise ValueError(f"No evaluation cases found for split {split!r}.")
+    return selected
 
 
 def run_case(user_input: str) -> str:
@@ -241,12 +252,15 @@ def save_results(
     metrics: list[dict[str, object]],
     traces: list[dict[str, object]],
     *,
+    split: str,
     run_directory: Path | None = None,
 ) -> Path:
     """Save a snapshot, replacing each file only after its write completes."""
+    if split not in ("val", "test"):
+        raise ValueError("Evaluation split must be 'val' or 'test'.")
     if run_directory is None:
         run_id = datetime.now().strftime("%Y%m%d-%H%M%S-%f")
-        run_directory = RUNS_DIR / run_id
+        run_directory = RUNS_DIR / split / run_id
         run_directory.mkdir(parents=True, exist_ok=False)
     
     for name, records in (

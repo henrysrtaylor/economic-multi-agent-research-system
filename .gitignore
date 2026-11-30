@@ -6,6 +6,12 @@ ENV/
 # Eval runs
 eval/runs/*
 !eval/runs/.gitkeep
+!eval/runs/val/
+!eval/runs/test/
+eval/runs/val/*
+eval/runs/test/*
+!eval/runs/val/.gitkeep
+!eval/runs/test/.gitkeep
 
 # Secrets & Local Configs
 .env
