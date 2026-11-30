@@ -22,8 +22,8 @@ def test_parse_tool_arguments_rejects_non_object_json() -> None:
     "raw_arguments",
     [
         ('{"query": "UK GDP", "years": [2022, 2023]'),
-        ('{"query": "UK GDP" "years": [2022, 2023]}')
-    ]
+        ('{"query": "UK GDP" "years": [2022, 2023]}'),
+    ],
 )
 def test_parse_tool_arguments_uses_fallback(raw_arguments) -> None:
     """Return the supplied fallback when tool arguments contain malformed JSON."""
@@ -49,4 +49,4 @@ def test_get_required_env_rejects_missing_or_blank(
         monkeypatch.setenv(env_name, env_value)
 
     with pytest.raises(ValueError, match="environment variable is not set or is empty"):
-            common.get_required_env(env_name)
+        common.get_required_env(env_name)

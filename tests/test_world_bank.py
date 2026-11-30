@@ -51,7 +51,7 @@ def test_country_lookup_reports_unmatched_name(countries: Mock) -> None:
     """Report an unmatched country name in a descriptive no-match message."""
     query = "FAKECOUNTRY"
     result = world_bank.get_country_codes_world_bank.invoke({"country_name": [query]})
-    
+
     assert query in result
     assert "There are no countries matching" in result
     countries.assert_called_once_with()

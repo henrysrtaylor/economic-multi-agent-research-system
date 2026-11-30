@@ -82,9 +82,9 @@ def test_web_search_withholds_evidence_when_screening_blocks(
     result = web_news.search_web_news.invoke(
         {"query": "UK GDP in 2025", "region": "GB", "responseFilter": ["news"]}
     )
-    
+
     assert isinstance(result, str)
-    assert "[Tool Failure]: Web/news evidence was quarantined" in result 
+    assert "[Tool Failure]: Web/news evidence was quarantined" in result
     assert "GDP increased by 1%." not in result
     assert "https://source.example.test/gdp" not in result
 
@@ -102,4 +102,3 @@ def test_web_search_withholds_evidence_when_screening_blocks(
         headers={"x-apikey": "test-only-key", "content-type": "application/json"},
     )
     shield.assert_called_once()
-    
