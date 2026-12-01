@@ -4,11 +4,13 @@
 
 To work on:
 
+- mcp server, auth?
 - async tool calls?
 - streaming tool calls to frontend (plan in docs/streaming)
 - MCP host?
 - Containerise frontend and backend as microservices - network?
 - Docker compoase both at once?
+
 - change name? Economic multi agent research system? emars
 - documentation
 - add disclaimer to readme and also in cli or frontend - not responsinle for unfactual info nor controversial opionions. Use as a reasearch tool
@@ -19,6 +21,7 @@ To work on:
 - on topic first pass guardrail for eco fact checking
 - tool validation between - change contracts etc
 - if reject or something, any evidence what caused this? ie did migration cause NHS spending to icnrease >> NO, but here is what could have instead - so speculate other causes?
+- mcp auth?
 - Why questions also not just claims fact checking, like how or what or why
 - This has happened up to now so what will happen if this trend continues based on X, Y, Z
 - Future trends? OECD SDMX, IMF Data API / DataMapper API or even linear reg?

@@ -13,6 +13,7 @@ dependencies = [
     "python-dotenv>=1.1.0",
     "azure-identity>=1.23.0",
     "requests>=2.34.2",
+    "mcp[cli]>=2.3.0",
 ]
 
 [build-system]
