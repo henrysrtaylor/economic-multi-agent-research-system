@@ -2,12 +2,11 @@ from mcp.server import MCPServer
 
 from agenticfactchecker.tools.web_news import search_web_news
 from agenticfactchecker.tools.world_bank import (
+    TOPIC_DESCRIPTIONS,
     get_country_codes_world_bank,
-    list_indicators_world_bank,
     get_indicator_data_world_bank,
-    TOPIC_DESCRIPTIONS
+    list_indicators_world_bank,
 )
-
 
 mcp = MCPServer("Fact Checker Tools")
 
@@ -16,7 +15,7 @@ mcp = MCPServer("Fact Checker Tools")
 @mcp.tool(name="search_web_news")
 async def _search_web_news(
     query: str,
-    region: str, 
+    region: str,
     responseFilter: list,
 ) -> str:
     """Search web pages and news for evidence relevant to a claim or question.
@@ -56,7 +55,7 @@ async def _search_web_news(
         {
             "query": query,
             "region": region,
-            "responseFilter": responseFilter,       
+            "responseFilter": responseFilter,
         }
     )
 
@@ -65,28 +64,26 @@ async def _search_web_news(
 @mcp.tool(name="get_country_codes_world_bank")
 async def _get_country_codes_world_bank(country_name: list[str]) -> str:
     """
-        Look up World Bank country and territory codes from names or codes.
-    
-        Use this to get the three-letter codes that get_indicator_data_world_bank
-        requires. It does not depend on the indicators, so it can be called in the
-        same step as list_indicators_world_bank.
-    
-        Args:
-            country_name: A JSON array of names/codes, such as ["United Kingdom"],
-                ["United Kingdom", "France"] or ["GBR", "FRA"]. Always use an array,
-                even for one item; never a plain or JSON-encoded string.
-                Use full country names, not abbreviations
-                or nicknames (write 'United Kingdom', not 'UK'). Partial names and
-                two-letter codes are also accepted.
-    
-        Returns:
-            JSON mapping each matching country name to its three-letter code, or a
-            message if nothing matches. Aggregates such as 'World' are excluded.
-        """
+    Look up World Bank country and territory codes from names or codes.
+
+    Use this to get the three-letter codes that get_indicator_data_world_bank
+    requires. It does not depend on the indicators, so it can be called in the
+    same step as list_indicators_world_bank.
+
+    Args:
+        country_name: A JSON array of names/codes, such as ["United Kingdom"],
+            ["United Kingdom", "France"] or ["GBR", "FRA"]. Always use an array,
+            even for one item; never a plain or JSON-encoded string.
+            Use full country names, not abbreviations
+            or nicknames (write 'United Kingdom', not 'UK'). Partial names and
+            two-letter codes are also accepted.
+
+    Returns:
+        JSON mapping each matching country name to its three-letter code, or a
+        message if nothing matches. Aggregates such as 'World' are excluded.
+    """
     # Invoke with dictionary keyword as its a Langchain tool
-    return await get_country_codes_world_bank.ainvoke(
-        {"country_name": country_name}
-    )
+    return await get_country_codes_world_bank.ainvoke({"country_name": country_name})
 
 
 @mcp.tool(
@@ -105,13 +102,11 @@ async def _get_country_codes_world_bank(country_name: list[str]) -> str:
         "    JSON mapping each topic to its indicators. Each has a code, name, "
         "unit and a hint on what it does and does not measure. "
         "Invalid topics return an error message listing valid topics."
-    )
+    ),
 )
 async def _list_indicators_world_bank(topics: list[str]) -> str:
     # Invoke with dictionary keyword as its a Langchain tool
-    return await list_indicators_world_bank.ainvoke(
-        {"topics": topics}
-    )
+    return await list_indicators_world_bank.ainvoke({"topics": topics})
 
 
 @mcp.tool(name="get_indicator_data_world_bank")
@@ -153,7 +148,7 @@ async def _get_indicator_data_world_bank(
             "year_end": year_end,
         }
     )
-    
+
 
 if __name__ == "__main__":
     mcp.run(
@@ -161,4 +156,3 @@ if __name__ == "__main__":
         host="127.0.0.1",
         port=8001,
     )
-    
