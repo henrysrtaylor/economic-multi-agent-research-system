@@ -11,8 +11,8 @@ from agenticfactchecker.tools.world_bank import (
 mcp = MCPServer("Fact Checker Tools")
 
 
-@mcp.tool()
-def _get_country_codes_world_bank(country_name: list[str]) -> str:
+@mcp.tool(name="get_country_codes_world_bank")
+async def _get_country_codes_world_bank(country_name: list[str]) -> str:
     """
         Look up World Bank country and territory codes from names or codes.
     
@@ -33,13 +33,13 @@ def _get_country_codes_world_bank(country_name: list[str]) -> str:
             message if nothing matches. Aggregates such as 'World' are excluded.
         """
     # Invoke with dictionary keyword as its a Langchain tool
-    result = get_country_codes_world_bank.invoke(
+    return await get_country_codes_world_bank.ainvoke(
         {"country_name": country_name}
     )
-    return result
 
 
 @mcp.tool(
+    name="list_indicators_world_bank",
     description=(
         "List the World Bank indicators available for one or more topics. "
         "Only indicators listed here can be fetched with "
@@ -58,13 +58,12 @@ def _get_country_codes_world_bank(country_name: list[str]) -> str:
 )
 async def _list_indicators_world_bank(topics: list[str]) -> str:
     # Invoke with dictionary keyword as its a Langchain tool
-    result = list_indicators_world_bank.invoke(
+    return await list_indicators_world_bank.ainvoke(
         {"topics": topics}
     )
-    return result
 
 
-@mcp.tool()
+@mcp.tool(name="get_indicator_data_world_bank")
 async def _get_indicator_data_world_bank(
     indicator_codes: list[str],
     country_codes: list[str],
@@ -95,7 +94,7 @@ async def _get_indicator_data_world_bank(
         source_urls (the requests made, for citing the source). Otherwise a
         message if the arguments are invalid or no data is found.
     """
-    result = get_indicator_data_world_bank.invoke(
+    return await get_indicator_data_world_bank.ainvoke(
         {
             "indicator_codes": indicator_codes,
             "country_codes": country_codes,
@@ -103,7 +102,6 @@ async def _get_indicator_data_world_bank(
             "year_end": year_end,
         }
     )
-    return result
     
 
 if __name__ == "__main__":
