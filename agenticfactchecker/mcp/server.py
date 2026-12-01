@@ -1,5 +1,6 @@
 from mcp.server import MCPServer
 
+from agenticfactchecker.tools.web_news import search_web_news
 from agenticfactchecker.tools.world_bank import (
     get_country_codes_world_bank,
     list_indicators_world_bank,
@@ -11,6 +12,56 @@ from agenticfactchecker.tools.world_bank import (
 mcp = MCPServer("Fact Checker Tools")
 
 
+# MCP web news tools
+@mcp.tool(name="search_web_news")
+async def _search_web_news(
+    query: str,
+    region: str, 
+    responseFilter: list,
+) -> str:
+    """Search web pages and news for evidence relevant to a claim or question.
+
+    Use for current events or information needing external sources. Returns
+    evidence and supporting citations, not a final fact-check verdict. One
+    evidence item may have multiple citations.
+
+    Args:
+        query: Natural-language question or search terms. Include a timeframe
+            when recency matters; it does not enforce a strict date filter.
+        region: Supported two-letter country/region code. Shortlist:
+            'GB' (United Kingdom), 'US' (United States), 'CA' (Canada),
+            'AU' (Australia), 'FR' (France), 'DE' (Germany), 'IT' (Italy),
+            'ES' (Spain), 'IN' (India), 'JP' (Japan), 'BR' (Brazil),
+            'MX' (Mexico), 'ZA' (South Africa), 'CN' (China), 'RU' (Russia).
+            Use 'GB', not 'UK', for the United Kingdom.
+        responseFilter: Eligible result categories: ['web'], ['news'] or
+            ['web', 'news']. Allowing both does not guarantee both are returned.
+
+    Returns:
+        JSON string containing a list of evidence objects with type, source
+        and content fields. Each source string includes a title, URL and
+        last-updated timestamp when available; this is not necessarily the
+        publication date. An empty list means no evidence was returned.
+        Returns a '[Tool Error]' message for a missing API key or invalid
+        argument types, or '[Tool Failure]' if retrieved evidence is quarantined
+        by Prompt Shields. No evidence from that search is returned when blocked.
+
+    Raises:
+        requests.RequestException: An HTTP request fails after any retries.
+        ValueError: WEBIQ_API_URL is missing or the response is not valid JSON.
+        RuntimeError: Content Safety fails or returns incomplete screening results.
+        azure.core.exceptions.AzureError: Content Safety authentication fails.
+    """
+    return await search_web_news.ainvoke(
+        {
+            "query": query,
+            "region": region,
+            "responseFilter": responseFilter,       
+        }
+    )
+
+
+# MCP world bank tools
 @mcp.tool(name="get_country_codes_world_bank")
 async def _get_country_codes_world_bank(country_name: list[str]) -> str:
     """
