@@ -1,20 +1,41 @@
 import asyncio
 
 from mcp import Client
-from mcp.types import TextContent
+from mcp.types import TextContent, Tool
+
+
+async def discover_tools(
+    client: Client,
+    allowed_names: set[str],
+) -> list[Tool]:
+    """Return allowed tools, raising if any required tool unavailable."""
+    available = await client.list_tools()
+    discovered_tools = available.tools
+    discovered_tools_names = set(tool.name for tool in available.tools)
+
+    missing = allowed_names - discovered_tools_names
+
+    if missing:
+        raise ValueError(f"Tool discovery missing allowed tools: {", ".join(missing)}")
+
+    return [tool for tool in discovered_tools if tool.name in allowed_names]
 
 
 async def main() -> None:
-    async with Client("http://127.0.0.1:8001/mcp") as client:
-        available = await client.list_tools()
+    allowed_names = set(["get_country_codes_world_bank"])
 
-        for tool in available.tools:
-            print("Tools: ", tool.name)
+    async with Client("http://127.0.0.1:8001/mcp") as client:
+        tools = await discover_tools(
+            client=client,
+            allowed_names=allowed_names,
+        )
+
+        print(tools)
 
         country = "United Kingdom"
 
         result = await client.call_tool(
-            name="_get_country_codes_world_bank", arguments={"country_name": [country]}
+            name="get_country_codes_world_bank", arguments={"country_name": [country]}
         )
 
         if result.is_error:
