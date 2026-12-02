@@ -15,8 +15,8 @@ def mcp_to_openai_tools(tools: list[Tool]) -> list[dict]:
                     "name": tool.name,
                     "description": tool.description or "",
                     "parameters": tool.input_schema,
-                }
-            }
+                },
+            },
         )
     return formatted_tools
 
@@ -28,7 +28,8 @@ async def call_mcp_tool(
 ) -> str:
     """Invoke an MCP tool and return its text result."""
     result = await client.call_tool(
-        name=name, arguments=arguments,
+        name=name,
+        arguments=arguments,
     )
 
     if result.is_error:
@@ -73,8 +74,8 @@ async def main() -> None:
 
         print(tools)
 
-        tool = "get_country_codes_world_bank",
-        arguments={"country_name": ["United Kingdom"]}
+        tool = "get_country_codes_world_bank"
+        arguments = {"country_name": ["United Kingdom"]}
 
         response = await call_mcp_tool(client, tool, arguments)
 
