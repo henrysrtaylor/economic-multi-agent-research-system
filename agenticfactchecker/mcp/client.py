@@ -64,36 +64,36 @@ async def discover_tools(
     return [tool for tool in discovered_tools if tool.name in allowed_names]
 
 
-# async def main() -> None:
-def main() -> None:
-    from agenticfactchecker.mcp.adapter import MCPToolAdapter
+# # async def main() -> None:
+# def main() -> None:
+#     from agenticfactchecker.mcp.adapter import MCPToolAdapter
 
-    allowed_names = set(["get_country_codes_world_bank"])
+#     allowed_names = set(["get_country_codes_world_bank"])
 
-    # async with Client("http://127.0.0.1:8001/mcp") as client:
-    with start_blocking_portal() as portal:
-        with portal.wrap_async_context_manager(
-            Client("http://127.0.0.1:8001/mcp")
-        ) as client:
-            # tools = await discover_tools(
-            #     client=client,
-            #     allowed_names=allowed_names,
-            # )
-            tools = portal.call(discover_tools, client, allowed_names)
+#     # async with Client("http://127.0.0.1:8001/mcp") as client:
+#     with start_blocking_portal() as portal:
+#         with portal.wrap_async_context_manager(
+#             Client("http://127.0.0.1:8001/mcp")
+#         ) as client:
+#             # tools = await discover_tools(
+#             #     client=client,
+#             #     allowed_names=allowed_names,
+#             # )
+#             tools = portal.call(discover_tools, client, allowed_names)
 
-            print([tool.name for tool in tools])
+#             print([tool.name for tool in tools])
 
-            tool = "get_country_codes_world_bank"
-            arguments = {"country_name": ["United Kingdom"]}
+#             tool = "get_country_codes_world_bank"
+#             arguments = {"country_name": ["United Kingdom"]}
 
-            tool_adapter = MCPToolAdapter(name=tool, client=client, portal=portal)
+#             tool_adapter = MCPToolAdapter(name=tool, client=client, portal=portal)
 
-            # response = await call_mcp_tool(client, tool, arguments)
-            response = tool_adapter.invoke(arguments)
+#             # response = await call_mcp_tool(client, tool, arguments)
+#             response = tool_adapter.invoke(arguments)
 
-            print(response)
+#             print(response)
 
 
-if __name__ == "__main__":
-    # asyncio.run(main())
-    main()
+# if __name__ == "__main__":
+#     # asyncio.run(main())
+#     main()
