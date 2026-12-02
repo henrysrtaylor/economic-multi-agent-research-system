@@ -4,6 +4,47 @@ from mcp import Client
 from mcp.types import TextContent, Tool
 
 
+def mcp_to_openai_tools(tools: list[Tool]) -> list[dict]:
+    """Format mcp response to correspond to openai tool calling format."""
+    formatted_tools: list[dict] = []
+    for tool in tools:
+        formatted_tools.append(
+            {
+                "type": "function",
+                "function": {
+                    "name": tool.name,
+                    "description": tool.description or "",
+                    "parameters": tool.input_schema,
+                }
+            }
+        )
+    return formatted_tools
+
+
+async def call_mcp_tool(
+    client: Client,
+    name: str,
+    arguments: dict[str, object],
+) -> str:
+    """Invoke an MCP tool and return its text result."""
+    result = await client.call_tool(
+        name=name, arguments=arguments,
+    )
+
+    if result.is_error:
+        raise RuntimeError(f"Tool {name} failed on the MCP server")
+
+    # expect only text content, so raise for non text type
+    texts: list[str] = []
+    for block in result.content:
+        if isinstance(block, TextContent):
+            texts.append(block.text)
+        else:
+            raise ValueError(f"Tool {name}: unexpected content type returned.")
+
+    return "\n".join(texts)
+
+
 async def discover_tools(
     client: Client,
     allowed_names: set[str],
@@ -16,7 +57,7 @@ async def discover_tools(
     missing = allowed_names - discovered_tools_names
 
     if missing:
-        raise ValueError(f"Tool discovery missing allowed tools: {", ".join(missing)}")
+        raise ValueError(f"Tool discovery missing allowed tools: {', '.join(missing)}")
 
     return [tool for tool in discovered_tools if tool.name in allowed_names]
 
@@ -32,18 +73,12 @@ async def main() -> None:
 
         print(tools)
 
-        country = "United Kingdom"
+        tool = "get_country_codes_world_bank",
+        arguments={"country_name": ["United Kingdom"]}
 
-        result = await client.call_tool(
-            name="get_country_codes_world_bank", arguments={"country_name": [country]}
-        )
+        response = await call_mcp_tool(client, tool, arguments)
 
-        if result.is_error:
-            raise RuntimeError("Country lookup failed on the MCP server")
-
-        for block in result.content:
-            if isinstance(block, TextContent):
-                print(block.text)
+        print(response)
 
 
 if __name__ == "__main__":
