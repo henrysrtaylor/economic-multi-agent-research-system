@@ -10,7 +10,7 @@ from langchain_core.messages import (
 )
 from langchain_core.tools import BaseTool
 from langchain_core.utils.function_calling import convert_to_openai_tool
-from openai import OpenAI
+from openai import AsyncOpenAI  # OpenAI
 
 from agenticfactchecker.tools.common import parse_tool_arguments, run_tool_call
 
@@ -59,7 +59,7 @@ class BaseAgent:
 
     def __init__(
         self,
-        client: OpenAI,
+        client: AsyncOpenAI,
         model: str,
         system_prompt: str,
         temperature: float,
@@ -81,7 +81,7 @@ class BaseAgent:
         self.tool_schemas = [convert_to_openai_tool(t) for t in self.tools]
         self.tools_by_name = {t.name: t for t in self.tools}
 
-    def _call_model(self, messages: list) -> Choice:
+    async def _call_model(self, messages: list) -> Choice:
         """Call chat endpoint using client."""
         kwargs = {}
         if self.tool_schemas:  # some providers reject an empty tools list
@@ -94,7 +94,7 @@ class BaseAgent:
             "an unavailable annual figure does not make the current year future.\n\n"
             f"{self.system_prompt}"
         )
-        completion = self.client.chat.completions.create(
+        completion = await self.client.chat.completions.create(
             model=self.model,
             temperature=self.temperature,
             reasoning_effort=self.reasoning_effort,
@@ -106,13 +106,13 @@ class BaseAgent:
         )
         return completion.choices[0]
 
-    def run(self, messages: list) -> str:
+    async def run(self, messages: list) -> str:
         """Run the agent loop until the model answers without tool calls or
         max_loop_model_calls model calls have been made.
         """
 
         for _ in range(self.max_loop_model_calls):
-            choice = self._call_model(messages)
+            choice = await self._call_model(messages)
             calls, _, content = split_response(choice.message)
 
             # if finish is due to token limits
@@ -140,7 +140,7 @@ class BaseAgent:
                 return content
 
             for call in calls:
-                result = run_tool_call(call, self.tools_by_name)
+                result = await run_tool_call(call, self.tools_by_name)
                 messages.append(ToolMessage(content=result, tool_call_id=call.id))
 
         return "[Stopped]: model-call limit reached."

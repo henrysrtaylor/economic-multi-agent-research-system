@@ -3,8 +3,8 @@
 from functools import lru_cache
 from urllib.parse import urljoin
 
-from azure.identity import DefaultAzureCredential, get_bearer_token_provider
-from openai import OpenAI
+from azure.identity.aio import DefaultAzureCredential, get_bearer_token_provider
+from openai import AsyncOpenAI  # OpenAI
 
 from agenticfactchecker.agents.base import BaseAgent
 from agenticfactchecker.agents.config import AGENT_CONFIGS, DecisionVerdictConfig
@@ -27,12 +27,12 @@ def _azure_token_provider():
     )
 
 
-def _build_client(agent_config, *, decision: bool = False) -> OpenAI:
+def _build_client(agent_config, *, decision: bool = False) -> AsyncOpenAI:
     """Create a Foundry client using refreshable Entra authentication."""
     url = get_required_env("FOUNDRY_URL")
     if decision:  # append endpoint for decision models
         url = urljoin(url, "/providers/microsoft/v1/")
-    return OpenAI(
+    return AsyncOpenAI(
         base_url=url,
         api_key=_azure_token_provider(),
         timeout=agent_config.TIMEOUT,
