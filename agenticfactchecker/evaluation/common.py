@@ -32,9 +32,9 @@ def load_dataset(split: str) -> list[dict[str, object]]:
     return selected
 
 
-def run_case(user_input: str) -> str:
+async def run_case(user_input: str) -> str:
     orchestrator = agent_builder("orchestrator")
-    response, _ = chat_logic(user_input, [], orchestrator)
+    response, _ = await chat_logic(user_input, [], orchestrator)
     return response
 
 
