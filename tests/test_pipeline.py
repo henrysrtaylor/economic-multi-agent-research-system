@@ -6,7 +6,6 @@ from langchain_core.messages import HumanMessage
 from agenticfactchecker.agents.base import BaseAgent
 from agenticfactchecker.utils import pipeline
 
-
 pytestmark = pytest.mark.anyio
 
 
@@ -26,18 +25,20 @@ def agent(monkeypatch: pytest.MonkeyPatch) -> Mock:
     monkeypatch.setattr(pipeline, "shield_prompt", Mock(return_value=[False]))
     monkeypatch.setattr(pipeline.ChatConfig, "MAX_TOTAL_TOOL_CALLS", 5)
     fake_agent = Mock(spec=BaseAgent)
-    fake_agent.run = AsyncMock(
-        return_value="The evidence supports this claim."
-    )
+    fake_agent.run = AsyncMock(return_value="The evidence supports this claim.")
     return fake_agent
 
 
-async def test_chat_logic_returns_response_without_mutating_history(agent: Mock) -> None:
+async def test_chat_logic_returns_response_without_mutating_history(
+    agent: Mock,
+) -> None:
     """Example: check both the result and the caller's original history."""
     earlier_message = HumanMessage(content="Earlier question")
     history = [earlier_message]
 
-    response, updated_history = await pipeline.chat_logic("  New question  ", history, agent)
+    response, updated_history = await pipeline.chat_logic(
+        "  New question  ", history, agent
+    )
 
     assert response == "The evidence supports this claim."
     assert history == [earlier_message]
@@ -67,7 +68,9 @@ async def test_chat_logic_does_not_run_agent_for_blocked_input(
 
 
 @pytest.mark.parametrize("model_response", ["", "   "])
-async def test_chat_logic_rejects_empty_response(agent: Mock, model_response: str) -> None:
+async def test_chat_logic_rejects_empty_response(
+    agent: Mock, model_response: str
+) -> None:
     """Exercise: make agent.run return whitespace and expect ValueError.
 
     The agent fixture already makes input screening succeed.

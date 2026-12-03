@@ -58,7 +58,11 @@ async def decision_verdict(claim: str, evidence_report: str, is_overall: bool) -
     # Imported here to avoid a circular import (agents -> tools -> agents).
     from agenticfactchecker.agents import decision_verdict_builder
 
-    return await decision_verdict_builder().run(claim, evidence_report)
+    agent = decision_verdict_builder()
+
+    # async 'with' closes the openai client as soon as the block exits
+    async with agent.client:
+        return await agent.run(claim, evidence_report)
 
 
 # Head of research
@@ -100,8 +104,12 @@ async def researcher(research_claim: str) -> str:
     current_researcher_budget = researcher_tool_budget.set(
         {"remaining": ChatConfig.MAX_RESEARCHER_TOOL_CALLS}
     )
+
     try:
-        return await agent_builder("researcher").run([HumanMessage(content=research_claim)])
+        agent = agent_builder("researcher")
+        # async 'with' closes the openai client as soon as the block exits
+        async with agent.client:
+            return await agent.run([HumanMessage(content=research_claim)])
     finally:
         researcher_tool_budget.reset(current_researcher_budget)
 
@@ -133,7 +141,11 @@ async def critic(draft_report: str) -> str:
     # Imported here to avoid a circular import (agents -> tools -> agents).
     from agenticfactchecker.agents import agent_builder
 
-    return await agent_builder("critic").run([HumanMessage(content=draft_report)])
+    agent = agent_builder("critic")
+
+    # async 'with' closes the openai client as soon as the block exits
+    async with agent.client:
+        return await agent.run([HumanMessage(content=draft_report)])
 
 
 # Data finder for world bank stats
@@ -158,7 +170,10 @@ async def research_world_bank(sub_claim: str) -> str:
     # Imported here to avoid a circular import (agents -> tools -> agents).
     from agenticfactchecker.agents import agent_builder
 
-    return await agent_builder("world_bank").run([HumanMessage(content=sub_claim)])
+    agent = agent_builder("world_bank")
+    # async 'with' closes the openai client as soon as the block exits
+    async with agent.client:
+        return await agent.run([HumanMessage(content=sub_claim)])
 
 
 # Data finder for Web and News
@@ -182,4 +197,8 @@ async def research_web_news(query: str) -> str:
     # Imported here to avoid a circular import (agents -> tools -> agents).
     from agenticfactchecker.agents import agent_builder
 
-    return await agent_builder("web_news").run([HumanMessage(content=query)])
+    agent = agent_builder("web_news")
+
+    # async 'with' closes the openai client as soon as the block exits
+    async with agent.client:
+        return await agent.run([HumanMessage(content=query)])

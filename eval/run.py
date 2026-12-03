@@ -1,10 +1,11 @@
 """Run single-turn golden cases and display their answers and traces."""
 
-import sys
 import asyncio
+import sys
 from pathlib import Path
 from time import perf_counter
 
+from agenticfactchecker.agents.common import close_azure_credential
 from agenticfactchecker.evaluation.common import (
     aggregate_metrics,
     calculate_tool_failure_rate,
@@ -244,6 +245,8 @@ async def main() -> None:
         )
         print(f"Run aborted; partial output saved to {run_directory}", file=sys.stderr)
         raise
+    finally:  # close when finishes
+        await close_azure_credential()
     print(f"Saved results, metrics and traces to {run_directory}")
 
 

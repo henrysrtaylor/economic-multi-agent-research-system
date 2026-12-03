@@ -1,7 +1,8 @@
 """Screened single-turn chat execution."""
 
-from langchain_core.messages import BaseMessage, HumanMessage
 from asyncio import to_thread
+
+from langchain_core.messages import BaseMessage, HumanMessage
 
 from agenticfactchecker.agents.base import BaseAgent
 from agenticfactchecker.chat.config import ChatConfig
@@ -22,7 +23,7 @@ async def chat_logic(
 ) -> tuple[str, list[BaseMessage]]:
     """Return a screened response and updated history."""
     moderation = await to_thread(moderate_text, user_input)
-    
+
     # doesnt call if blocked already
     if moderation["blocked_categories"] or any(
         await to_thread(shield_prompt, [user_input], source="user")
@@ -46,12 +47,9 @@ async def chat_logic(
         overall_tool_budget.reset(current_overall_budget)
     if not response.strip():
         raise ValueError("The agent returned an empty response.")
-    
+
     for start in range(0, len(response), 10_000):
-        screening = await to_thread(
-            moderate_text,
-            response[start : start + 10_000]
-        )
+        screening = await to_thread(moderate_text, response[start : start + 10_000])
         if screening["blocked_categories"]:
             raise ChatBlockedError("I'm sorry, I can't share that response.")
 

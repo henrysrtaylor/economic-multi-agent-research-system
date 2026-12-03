@@ -14,6 +14,21 @@ from agenticfactchecker.tools.common import get_required_env
 
 
 @lru_cache(maxsize=1)
+def _azure_credential() -> DefaultAzureCredential:
+    """Return cred"""
+    return DefaultAzureCredential(process_timeout=60)
+
+
+async def close_azure_credential() -> None:
+    """Close shared cred and clear cache of auth objects"""
+    if _azure_credential.cache_info().currsize:
+        await _azure_credential().close()
+
+    _azure_token_provider.cache_clear()
+    _azure_credential.cache_clear()
+
+
+@lru_cache(maxsize=1)
 def _azure_token_provider():
     """Return one shared token provider, so every agent reuses the same token.
 
@@ -22,7 +37,7 @@ def _azure_token_provider():
     """
     scope = get_required_env("FOUNDRY_TOKEN_SCOPE")
     return get_bearer_token_provider(
-        DefaultAzureCredential(process_timeout=60),
+        _azure_credential(),
         scope,
     )
 

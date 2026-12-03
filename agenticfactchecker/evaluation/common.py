@@ -34,7 +34,9 @@ def load_dataset(split: str) -> list[dict[str, object]]:
 
 async def run_case(user_input: str) -> str:
     orchestrator = agent_builder("orchestrator")
-    response, _ = await chat_logic(user_input, [], orchestrator)
+    # async with closes it on complition
+    async with orchestrator.client:
+        response, _ = await chat_logic(user_input, [], orchestrator)
     return response
 
 
