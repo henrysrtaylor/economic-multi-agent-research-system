@@ -1,6 +1,7 @@
 """Screened single-turn chat execution."""
 
 from langchain_core.messages import BaseMessage, HumanMessage
+from asyncio import to_thread
 
 from agenticfactchecker.agents.base import BaseAgent
 from agenticfactchecker.chat.config import ChatConfig
@@ -14,14 +15,17 @@ class ChatBlockedError(ValueError):
     """A chat turn blocked by input or output screening."""
 
 
-def chat_logic(
+async def chat_logic(
     user_input: str,
     messages: list[BaseMessage],
     orchestratoragent: BaseAgent,
 ) -> tuple[str, list[BaseMessage]]:
     """Return a screened response and updated history."""
-    if moderate_text(user_input)["blocked_categories"] or any(
-        shield_prompt([user_input], source="user")
+    moderation = await to_thread(moderate_text, user_input)
+    
+    # doesnt call if blocked already
+    if moderation["blocked_categories"] or any(
+        await to_thread(shield_prompt, [user_input], source="user")
     ):
         raise ChatBlockedError("I'm sorry, I can't help with that request.")
 
@@ -37,15 +41,18 @@ def chat_logic(
     )
 
     try:
-        response = orchestratoragent.run(working_messages)
+        response = await orchestratoragent.run(working_messages)
     finally:
         overall_tool_budget.reset(current_overall_budget)
     if not response.strip():
         raise ValueError("The agent returned an empty response.")
-    if any(
-        moderate_text(response[start : start + 10_000])["blocked_categories"]
-        for start in range(0, len(response), 10_000)
-    ):
-        raise ChatBlockedError("I'm sorry, I can't share that response.")
+    
+    for start in range(0, len(response), 10_000):
+        screening = await to_thread(
+            moderate_text,
+            response[start : start + 10_000]
+        )
+        if screening["blocked_categories"]:
+            raise ChatBlockedError("I'm sorry, I can't share that response.")
 
     return response, working_messages[-MAX_HISTORY:]
