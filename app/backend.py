@@ -48,7 +48,7 @@ def get_orchestrator() -> BaseAgent:
 
 
 @app.post("/chat", response_model=ChatResponse)
-def chat(request: ChatRequest) -> ChatResponse:
+async def chat(request: ChatRequest) -> ChatResponse:
     conversation_id = request.conversation_id
     if conversation_id is not None and conversation_id not in conversations:
         raise HTTPException(status_code=404, detail="Conversation not found.")
@@ -57,7 +57,7 @@ def chat(request: ChatRequest) -> ChatResponse:
     messages = conversations.get(conversation_id, [])
 
     try:
-        response, updated_messages = chat_logic(
+        response, updated_messages = await chat_logic(
             request.message, messages, get_orchestrator()
         )
     except ChatBlockedError as error:
