@@ -1,6 +1,6 @@
 from agenticfactchecker.agents.base import BaseAgent
-from agenticfactchecker.tools import orchestrator_tools
+from agenticfactchecker.tools import orchestrator_agents
 
 
 class OrchestratorAgent(BaseAgent):
-    tools = orchestrator_tools
+    agent_as_tools = orchestrator_agents

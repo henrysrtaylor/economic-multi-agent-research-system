@@ -1,9 +1,11 @@
 """Run single-turn golden cases and display their answers and traces."""
 
+import asyncio
 import sys
 from pathlib import Path
 from time import perf_counter
 
+from agenticfactchecker.agents.common import close_azure_credential
 from agenticfactchecker.evaluation.common import (
     aggregate_metrics,
     calculate_tool_failure_rate,
@@ -28,7 +30,7 @@ from agenticfactchecker.tools.common import investigation_trace
 SPLIT = "val"
 
 
-def _run_cases(
+async def _run_cases(
     results: list[dict[str, object]],
     metrics: list[dict[str, object]],
     traces: list[dict[str, object]],
@@ -51,11 +53,8 @@ def _run_cases(
             raise ValueError(f"Case {case['id']} input must be a string.")
 
         started = perf_counter()
-        current_trace = investigation_trace.set(trace)
-        try:
-            response = run_case(user_input)
-        finally:
-            investigation_trace.reset(current_trace)
+        with investigation_trace.set(trace):
+            response = await run_case(user_input)
         result["response"] = response
 
         latency_seconds = perf_counter() - started
@@ -218,14 +217,14 @@ def _run_cases(
         )
 
 
-def main() -> None:
+async def main() -> None:
     results: list[dict[str, object]] = []
     metrics: list[dict[str, object]] = []
     traces: list[dict[str, object]] = []
     run_directory = save_results(results, metrics, traces, split=SPLIT)
     print(f"Saving results, metrics and traces to {run_directory}", flush=True)
     try:
-        _run_cases(results, metrics, traces, run_directory)
+        await _run_cases(results, metrics, traces, run_directory)
     except BaseException as exc:
         if results and results[-1]["status"] == "running":
             results[-1].update(
@@ -243,8 +242,10 @@ def main() -> None:
         )
         print(f"Run aborted; partial output saved to {run_directory}", file=sys.stderr)
         raise
+    finally:  # close when finishes
+        await close_azure_credential()
     print(f"Saved results, metrics and traces to {run_directory}")
 
 
 if __name__ == "__main__":
-    main()
+    asyncio.run(main())

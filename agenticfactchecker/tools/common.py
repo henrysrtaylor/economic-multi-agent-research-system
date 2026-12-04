@@ -86,7 +86,7 @@ def parse_tool_arguments(raw_arguments: str, default: dict | None = None) -> dic
 
 
 # Define tool calling
-def run_tool_call(call, tools_by_name: dict) -> str:
+async def run_tool_call(call, tools_by_name: dict) -> str:
     record: dict[str, object] | None = None
     result = None
     overall_budget = overall_tool_budget.get()
@@ -139,7 +139,7 @@ def run_tool_call(call, tools_by_name: dict) -> str:
                 "arguments": arguments,
             }
             trace["agents"].append(record)
-        result = str(tool.invoke(arguments))
+        result = str(await tool.ainvoke(arguments))
         if record is not None:
             # dict are mutable so can change them in place
             record["result"] = result

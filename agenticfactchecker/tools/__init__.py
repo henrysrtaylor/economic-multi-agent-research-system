@@ -1,4 +1,4 @@
-"""Callable tools that let agents retrieve data and interact with external services."""
+"""Local agent-as-tool groups used by the orchestrator and researcher."""
 
 from .agents_as_tools import (
     critic,
@@ -7,25 +7,11 @@ from .agents_as_tools import (
     research_world_bank,
     researcher,
 )
-from .web_news import search_web_news
-from .world_bank import (
-    get_country_codes_world_bank,
-    get_indicator_data_world_bank,
-    list_indicators_world_bank,
-)
 
-orchestrator_tools = [researcher, decision_verdict]
+orchestrator_agents = [researcher, decision_verdict]
 
-researcher_tools = [
+researcher_agents = [
     research_world_bank,
     research_web_news,
     critic,
 ]
-
-world_bank_tools = [
-    list_indicators_world_bank,
-    get_country_codes_world_bank,
-    get_indicator_data_world_bank,
-]
-
-web_news_tools = [search_web_news]

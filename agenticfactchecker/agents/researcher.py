@@ -1,6 +1,6 @@
 from agenticfactchecker.agents.base import BaseAgent
-from agenticfactchecker.tools import researcher_tools
+from agenticfactchecker.tools import researcher_agents
 
 
 class ResearcherAgent(BaseAgent):
-    tools = researcher_tools
+    agent_as_tools = researcher_agents

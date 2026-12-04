@@ -3,19 +3,19 @@
 import json
 from datetime import date
 
-from openai import OpenAI
+from openai import AsyncOpenAI  # OpenAI
 
 from agenticfactchecker.prompts.decision_verdict import decision_verdict
 
 
 class DecisionVerdictAgent:
-    def __init__(self, client: OpenAI, model: str) -> None:
+    def __init__(self, client: AsyncOpenAI, model: str) -> None:
         self.client = client
         self.model = model
         # Decision questions and criteria act as the system prompt.
         self.system_prompt = decision_verdict
 
-    def run(self, claim: str, evidence_report: str) -> str:
+    async def run(self, claim: str, evidence_report: str) -> str:
         """Return a verdict and probabilities based only on the supplied report."""
         if not claim.strip() or not evidence_report.strip():
             raise ValueError("Both claim and evidence_report must be non-empty.")
@@ -29,5 +29,5 @@ class DecisionVerdictAgent:
             },
             "questions": self.system_prompt,
         }
-        response = self.client.post("systemone", body=payload, cast_to=dict)
+        response = await self.client.post("systemone", body=payload, cast_to=dict)
         return json.dumps(response["answers"]["verdict"], indent=2)
