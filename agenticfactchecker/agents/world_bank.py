@@ -1,6 +1,9 @@
 from agenticfactchecker.agents.base import BaseAgent
-from agenticfactchecker.tools import world_bank_tools
 
 
 class WorldBankAgent(BaseAgent):
-    tools = world_bank_tools
+    mcp_tool_names = {
+        "list_indicators_world_bank",
+        "get_country_codes_world_bank",
+        "get_indicator_data_world_bank",
+    }

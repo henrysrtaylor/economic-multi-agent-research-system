@@ -18,6 +18,8 @@ if TYPE_CHECKING:  # imported for type checkers only
     from openai.types.chat import ChatCompletionMessage, ChatCompletionMessageToolCall
     from openai.types.chat.chat_completion import Choice
 
+    from agenticfactchecker.mcp.adapter import MCPToolAdapter
+
 THINK_BLOCK = re.compile(r"<think>(.*?)</think>", re.DOTALL)
 
 
@@ -54,8 +56,9 @@ def split_response(
 
 
 class BaseAgent:
-    # Subclasses set this to the tools the agent is allowed to call.
-    tools: list[BaseTool] = []
+    # Subclasses set this to the agents exposed as callable tools.
+    agent_as_tools: list[BaseTool] = []
+    mcp_tool_names: set[str] = set()
 
     def __init__(
         self,
@@ -78,8 +81,10 @@ class BaseAgent:
         # tool_schemas: sent to model so it knows which tools exist
         # tools_by_name: lookup to find the python function when
         # the model asks for a tool
-        self.tool_schemas = [convert_to_openai_tool(t) for t in self.tools]
-        self.tools_by_name = {t.name: t for t in self.tools}
+        self.tool_schemas = [convert_to_openai_tool(t) for t in self.agent_as_tools]
+        self.tools_by_name: dict[str, BaseTool | MCPToolAdapter] = {
+            t.name: t for t in self.agent_as_tools
+        }
 
     async def _call_model(self, messages: list) -> Choice:
         """Call chat endpoint using client."""

@@ -5,6 +5,29 @@ Does not count towards tool budget.
 
 from langchain_core.messages import HumanMessage
 from langchain_core.tools import tool
+from mcp import Client
+
+from agenticfactchecker.mcp.adapter import MCPToolAdapter
+from agenticfactchecker.mcp.client import discover_tools, mcp_to_openai_tools
+from agenticfactchecker.tools.common import get_required_env
+
+
+async def _run_mcp_agent(agent_name: str, user_input: str) -> str:
+    # Imported here to avoid a circular import (agents -> tools -> agents).
+    from agenticfactchecker.agents import agent_builder
+
+    agent = agent_builder(agent_name)
+    async with agent.client:
+        host = get_required_env("MCP_HOST")
+        port = int(get_required_env("MCP_PORT"))
+        async with Client(f"http://{host}:{port}/mcp") as client:
+            tools = await discover_tools(client, agent.mcp_tool_names)
+            agent.tool_schemas = mcp_to_openai_tools(tools)
+            agent.tools_by_name = {
+                tool.name: MCPToolAdapter(name=tool.name, client=client)
+                for tool in tools
+            }
+            return await agent.run([HumanMessage(content=user_input)])
 
 
 # Decision model. Evaluates evidence and provides probability.
@@ -163,13 +186,7 @@ async def research_world_bank(sub_claim: str) -> str:
     Put the countries, the measure and the time period in the claim. Returns
     figures with units and source URLs, or says that no data is available.
     """
-    # Imported here to avoid a circular import (agents -> tools -> agents).
-    from agenticfactchecker.agents import agent_builder
-
-    agent = agent_builder("world_bank")
-    # async 'with' closes the openai client as soon as the block exits
-    async with agent.client:
-        return await agent.run([HumanMessage(content=sub_claim)])
+    return await _run_mcp_agent("world_bank", sub_claim)
 
 
 # Data finder for Web and News
@@ -190,11 +207,4 @@ async def research_web_news(query: str) -> str:
         The web and news agent's response to the query. Check its cited sources,
         dates and limitations before using it to support a verdict.
     """
-    # Imported here to avoid a circular import (agents -> tools -> agents).
-    from agenticfactchecker.agents import agent_builder
-
-    agent = agent_builder("web_news")
-
-    # async 'with' closes the openai client as soon as the block exits
-    async with agent.client:
-        return await agent.run([HumanMessage(content=query)])
+    return await _run_mcp_agent("web_news", query)

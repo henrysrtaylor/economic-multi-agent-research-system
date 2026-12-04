@@ -1,5 +1,3 @@
-import asyncio
-
 from mcp import Client
 from mcp.types import TextContent, Tool
 
@@ -61,25 +59,3 @@ async def discover_tools(
         raise ValueError(f"Tool discovery missing allowed tools: {', '.join(missing)}")
 
     return [tool for tool in discovered_tools if tool.name in allowed_names]
-
-
-async def main() -> None:
-    from agenticfactchecker.mcp.adapter import MCPToolAdapter
-
-    async with Client("http://127.0.0.1:8001/mcp") as client:
-        tools = await discover_tools(
-            client,
-            allowed_names={"get_country_codes_world_bank"},
-        )
-        print([tool.name for tool in tools])
-
-        tool = MCPToolAdapter(
-            name="get_country_codes_world_bank",
-            client=client,
-        )
-        response = await tool.ainvoke({"country_name": ["United Kingdom"]})
-        print(response)
-
-
-if __name__ == "__main__":
-    asyncio.run(main())

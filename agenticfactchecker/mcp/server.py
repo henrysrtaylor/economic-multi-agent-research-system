@@ -1,3 +1,6 @@
+import os
+
+from dotenv import load_dotenv
 from mcp.server import MCPServer
 
 from agenticfactchecker.tools.web_news import search_web_news
@@ -151,8 +154,9 @@ async def _get_indicator_data_world_bank(
 
 
 if __name__ == "__main__":
+    load_dotenv()
     mcp.run(
         transport="streamable-http",
-        host="127.0.0.1",
-        port=8001,
+        host=os.environ["MCP_HOST"],
+        port=int(os.environ["MCP_PORT"]),
     )
