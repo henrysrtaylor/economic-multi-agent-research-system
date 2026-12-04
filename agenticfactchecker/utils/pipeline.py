@@ -37,14 +37,10 @@ async def chat_logic(
         ChatConfig.MAX_TOTAL_TOOL_CALLS <= 0
     ):
         raise ValueError("The investigation tool budget must be a positive integer.")
-    current_overall_budget = overall_tool_budget.set(
+    with overall_tool_budget.set(
         {"remaining": ChatConfig.MAX_TOTAL_TOOL_CALLS}
-    )
-
-    try:
+    ):
         response = await orchestratoragent.run(working_messages)
-    finally:
-        overall_tool_budget.reset(current_overall_budget)
     if not response.strip():
         raise ValueError("The agent returned an empty response.")
 

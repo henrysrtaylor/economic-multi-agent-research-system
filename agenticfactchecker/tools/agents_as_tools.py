@@ -101,17 +101,13 @@ async def researcher(research_claim: str) -> str:
         ChatConfig.MAX_RESEARCHER_TOOL_CALLS <= 0
     ):
         raise ValueError("The researcher tool budget must be a positive integer.")
-    current_researcher_budget = researcher_tool_budget.set(
+    with researcher_tool_budget.set(
         {"remaining": ChatConfig.MAX_RESEARCHER_TOOL_CALLS}
-    )
-
-    try:
+    ):
         agent = agent_builder("researcher")
         # async 'with' closes the openai client as soon as the block exits
         async with agent.client:
             return await agent.run([HumanMessage(content=research_claim)])
-    finally:
-        researcher_tool_budget.reset(current_researcher_budget)
 
 
 # Reviewer of the researcher's draft

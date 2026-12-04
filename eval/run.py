@@ -53,11 +53,8 @@ async def _run_cases(
             raise ValueError(f"Case {case['id']} input must be a string.")
 
         started = perf_counter()
-        current_trace = investigation_trace.set(trace)
-        try:
+        with investigation_trace.set(trace):
             response = await run_case(user_input)
-        finally:
-            investigation_trace.reset(current_trace)
         result["response"] = response
 
         latency_seconds = perf_counter() - started
