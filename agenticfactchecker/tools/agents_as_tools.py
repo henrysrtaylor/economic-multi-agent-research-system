@@ -9,7 +9,7 @@ from langchain_core.tools import tool
 
 # Decision model. Evaluates evidence and provides probability.
 @tool
-def decision_verdict(claim: str, evidence_report: str, is_overall: bool) -> str:
+async def decision_verdict(claim: str, evidence_report: str, is_overall: bool) -> str:
     """Assign an evidence-based verdict to a claim after research and review.
 
     Use after the researcher has gathered evidence and addressed material critic
@@ -58,12 +58,16 @@ def decision_verdict(claim: str, evidence_report: str, is_overall: bool) -> str:
     # Imported here to avoid a circular import (agents -> tools -> agents).
     from agenticfactchecker.agents import decision_verdict_builder
 
-    return decision_verdict_builder().run(claim, evidence_report)
+    agent = decision_verdict_builder()
+
+    # async 'with' closes the openai client as soon as the block exits
+    async with agent.client:
+        return await agent.run(claim, evidence_report)
 
 
 # Head of research
 @tool
-def researcher(research_claim: str) -> str:
+async def researcher(research_claim: str) -> str:
     """Research a claim and return reviewed evidence without verdicts.
 
     Pass the whole claim, even if it has several parts (for example "the UK
@@ -97,18 +101,18 @@ def researcher(research_claim: str) -> str:
         ChatConfig.MAX_RESEARCHER_TOOL_CALLS <= 0
     ):
         raise ValueError("The researcher tool budget must be a positive integer.")
-    current_researcher_budget = researcher_tool_budget.set(
+    with researcher_tool_budget.set(
         {"remaining": ChatConfig.MAX_RESEARCHER_TOOL_CALLS}
-    )
-    try:
-        return agent_builder("researcher").run([HumanMessage(content=research_claim)])
-    finally:
-        researcher_tool_budget.reset(current_researcher_budget)
+    ):
+        agent = agent_builder("researcher")
+        # async 'with' closes the openai client as soon as the block exits
+        async with agent.client:
+            return await agent.run([HumanMessage(content=research_claim)])
 
 
 # Reviewer of the researcher's draft
 @tool
-def critic(draft_report: str) -> str:
+async def critic(draft_report: str) -> str:
     """Review a draft research report and return its weaknesses.
 
     Send the complete draft: the claim, each identified sub-claim, and the
@@ -133,12 +137,16 @@ def critic(draft_report: str) -> str:
     # Imported here to avoid a circular import (agents -> tools -> agents).
     from agenticfactchecker.agents import agent_builder
 
-    return agent_builder("critic").run([HumanMessage(content=draft_report)])
+    agent = agent_builder("critic")
+
+    # async 'with' closes the openai client as soon as the block exits
+    async with agent.client:
+        return await agent.run([HumanMessage(content=draft_report)])
 
 
 # Data finder for world bank stats
 @tool
-def research_world_bank(sub_claim: str) -> str:
+async def research_world_bank(sub_claim: str) -> str:
     """Find economic statistics for a self-contained evidence request.
 
     Use only for claims that economic data (GDP, inflation, unemployment, etc.)
@@ -158,12 +166,15 @@ def research_world_bank(sub_claim: str) -> str:
     # Imported here to avoid a circular import (agents -> tools -> agents).
     from agenticfactchecker.agents import agent_builder
 
-    return agent_builder("world_bank").run([HumanMessage(content=sub_claim)])
+    agent = agent_builder("world_bank")
+    # async 'with' closes the openai client as soon as the block exits
+    async with agent.client:
+        return await agent.run([HumanMessage(content=sub_claim)])
 
 
 # Data finder for Web and News
 @tool
-def research_web_news(query: str) -> str:
+async def research_web_news(query: str) -> str:
     """Ask the web and news research agent to investigate a claim or question.
 
     Use for current events or claims requiring web sources rather than only
@@ -182,4 +193,8 @@ def research_web_news(query: str) -> str:
     # Imported here to avoid a circular import (agents -> tools -> agents).
     from agenticfactchecker.agents import agent_builder
 
-    return agent_builder("web_news").run([HumanMessage(content=query)])
+    agent = agent_builder("web_news")
+
+    # async 'with' closes the openai client as soon as the block exits
+    async with agent.client:
+        return await agent.run([HumanMessage(content=query)])

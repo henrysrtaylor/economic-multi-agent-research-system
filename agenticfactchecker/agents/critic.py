@@ -6,9 +6,9 @@ from agenticfactchecker.agents.base import BaseAgent, split_response
 class CriticAgent(BaseAgent):
     tools = []
 
-    def run(self, messages: list) -> str:
+    async def run(self, messages: list) -> str:
         """Review the draft with one model call, without a tool-use loop."""
-        choice = self._call_model(messages)
+        choice = await self._call_model(messages)
         calls, _, content = split_response(choice.message)
 
         if choice.finish_reason == "length":

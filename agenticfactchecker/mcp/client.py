@@ -1,6 +1,5 @@
 # import asyncio
 
-from anyio.from_thread import start_blocking_portal
 from mcp import Client
 from mcp.types import TextContent, Tool
 
