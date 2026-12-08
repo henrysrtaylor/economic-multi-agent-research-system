@@ -1,0 +1,36 @@
+services:
+  backend:
+    image: fc-backend
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.backend
+    environment:
+      BACKEND_HOST: "0.0.0.0"
+      BACKEND_PORT: "${BACKEND_PORT:?Set BACKEND_PORT in .env}"
+      MCP_HOST: "mcp"
+      MCP_PORT: "${MCP_PORT:?Set MCP_PORT in .env}"
+      FOUNDRY_URL: "${FOUNDRY_URL:?Set FOUNDRY_URL in .env}"
+      CHAT_MODEL: "${CHAT_MODEL:?Set CHAT_MODEL in .env}"
+      DECISION_MODEL: "${DECISION_MODEL:?Set DECISION_MODEL in .env}"
+      CONTENT_SAFETY_ENDPOINT: "${CONTENT_SAFETY_ENDPOINT:?Set CONTENT_SAFETY_ENDPOINT in .env}"
+      FOUNDRY_TOKEN_SCOPE: "${FOUNDRY_TOKEN_SCOPE:?Set FOUNDRY_TOKEN_SCOPE in .env}"
+      CONTENT_SAFETY_TOKEN_SCOPE: "${CONTENT_SAFETY_TOKEN_SCOPE:?Set CONTENT_SAFETY_TOKEN_SCOPE in .env}"
+      CONTENT_SAFETY_API_VERSION: "${CONTENT_SAFETY_API_VERSION:?Set CONTENT_SAFETY_API_VERSION in .env}"
+    ports:
+      - "127.0.0.1:8000:${BACKEND_PORT:?Set BACKEND_PORT in .env}"
+  mcp:
+    image: fc-mcp
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.mcp
+    environment:
+      MCP_HOST: "0.0.0.0"
+      MCP_PORT: "${MCP_PORT:?Set MCP_PORT in .env}"
+      WEBIQ_API_URL: "${WEBIQ_API_URL:?Set WEBIQ_API_URL in .env}"
+      WEBIQ_API_KEY: "${WEBIQ_API_KEY:?Set WEBIQ_API_KEY in .env}"
+      WORLD_BANK_API_URL: "${WORLD_BANK_API_URL:?Set WORLD_BANK_API_URL in .env}"
+  frontend:
+    image: fc-frontend
+    environment:
+      BACKEND_HOST: "backend"
+      BACKEND_PORT: "${BACKEND_PORT:?Set BACKEND_PORT in .env}"
