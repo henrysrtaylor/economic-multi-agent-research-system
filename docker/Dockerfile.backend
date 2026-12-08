@@ -1,5 +1,11 @@
 FROM ghcr.io/astral-sh/uv:python3.14-bookworm-slim
 
+# Install Azure CLI
+RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates curl \
+    && curl -fsSL https://aka.ms/InstallAzureCLIDeb -o install-azure-cli.sh \
+    && bash install-azure-cli.sh \
+    && rm install-azure-cli.sh
+
 # Set working directory for the application ie project root name
 WORKDIR /project
 
