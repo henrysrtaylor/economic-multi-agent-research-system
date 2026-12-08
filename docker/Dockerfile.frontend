@@ -1,0 +1,12 @@
+FROM ghcr.io/astral-sh/uv:python3.14-bookworm-slim
+
+# Set working directory for the application ie project root name
+WORKDIR /project
+
+# Build context into dir (ie ran from root)
+COPY . .
+
+RUN uv sync --locked --no-dev
+
+# Points to working directory for the application
+CMD ["uv", "run", "--no-sync", "python", "-m", "app.frontend"]
