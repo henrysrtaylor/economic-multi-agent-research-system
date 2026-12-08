@@ -4,7 +4,6 @@
 
 To work on:
 
-- async tool calls? + rag async
 - change name? Economic multi agent research system? emars
 - streaming tool calls to frontend (plan in docs/streaming) alkso STOP backend prtinting
 
@@ -16,6 +15,7 @@ To work on:
 
 - on topic first pass guardrail for eco fact checking
 - tool validation between - change contracts etc
+- seperate budgets to protect certain parts such as decision or critic
 - if reject or something, any evidence what caused this? ie did migration cause NHS spending to icnrease >> NO, but here is what could have instead - so speculate other causes?
 - mcp auth?
 - Why questions also not just claims fact checking, like how or what or why

@@ -23,7 +23,7 @@ class OrchestratorConfig:
     TEMPERATURE = 0.4
     REASONING_EFFORT = "low"
     MAX_TOKENS = 20000  # each time the LLM is called in the loop.
-    MAX_LOOP_MODEL_CALLS = 8  # model calls per run, including the final answer
+    MAX_LOOP_MODEL_CALLS = 10  # model calls per run, including the final answer
 
     # Client parameters
     TIMEOUT = None

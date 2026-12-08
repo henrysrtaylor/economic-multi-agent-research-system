@@ -119,19 +119,20 @@ async def run_tool_call(call, tools_by_name: dict) -> str:
         arguments = parse_tool_arguments(call.function.arguments)
         if record is not None:
             record["arguments"] = arguments
-        if overall_budget is None:  # has to be set
-            result = "[Tool Failure]: No investigation tool budget was configured."
-            return result
-        if overall_budget["remaining"] <= 0:  # must be above 0
-            result = "[Tool Failure]: Investigation tool-call budget exhausted."
-            return result
-        if researcher_budget is not None:  # does not need to be a researcher call
-            remaining = researcher_budget["remaining"]
-            if remaining <= 0:
-                result = "[Tool Failure]: Researcher tool-call budget exhausted."
+        if call.function.name != "decision_verdict":
+            if overall_budget is None:  # has to be set
+                result = "[Tool Failure]: No investigation tool budget was configured."
                 return result
-            researcher_budget["remaining"] -= 1
-        overall_budget["remaining"] -= 1
+            if overall_budget["remaining"] <= 0:  # must be above 0
+                result = "[Tool Failure]: Investigation tool-call budget exhausted."
+                return result
+            if researcher_budget is not None:
+                remaining = researcher_budget["remaining"]
+                if remaining <= 0:
+                    result = "[Tool Failure]: Researcher tool-call budget exhausted."
+                    return result
+                researcher_budget["remaining"] -= 1
+            overall_budget["remaining"] -= 1
 
         if trace is not None and agent_name is not None:
             record = {
