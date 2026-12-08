@@ -4,7 +4,6 @@
 
 To work on:
 
-- Containerise frontend and backend as microservices - network? and compose
 - async tool calls? + rag async
 - change name? Economic multi agent research system? emars
 - streaming tool calls to frontend (plan in docs/streaming) alkso STOP backend prtinting
