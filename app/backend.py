@@ -2,6 +2,7 @@
 
 import logging
 import os
+from collections.abc import AsyncIterator
 from asyncio import Queue, create_task
 from contextlib import asynccontextmanager
 from functools import lru_cache
@@ -65,6 +66,33 @@ class ChatResponse(BaseModel):
     conversation_id: UUID
 
 
+class ProgressData(BaseModel):
+    message: str
+    
+
+# helpers
+def encode_event(event: str, data: BaseModel) -> str:
+    """encode sse event message - ie tool calls."""
+    payload = data.model_dump_json()  # generates json representation
+    return f"event: {event}\ndata: {payload}\n\n"
+
+
+async def read_progress(updates: Queue[str | None]) -> AsyncIterator[str]:
+    "Reads progress of update queue"
+    # Continously loop over updates object
+    while True:
+        message = await updates.get()
+        
+        if message is None:
+            break
+            
+        # produces items continously
+        yield encode_event(
+            "progress",
+            ProgressData(message=message)
+        )
+    
+
 @lru_cache(maxsize=1)
 def get_orchestrator() -> BaseAgent:
     return agent_builder("orchestrator")
@@ -81,15 +109,22 @@ async def chat(request: ChatRequest) -> ChatResponse:
     
     # create message queue for streaming to front end
     # each request to orchestrator creates a new queue
-    updates = Queue()
+    updates: Queue[str | None] = Queue()
 
+    # 1. Create a fresh progress queue for this request with set().
+    # 2. Schedule the investigation with create_task().
+    # 3. Tools add progress messages to the queue as they run in run_tool_call.
+    # 4. The investigation's finally block adds None to signal no more messages.
     async def investigate() -> tuple[str, list[BaseMessage]]:
         # set progress queue for invesigation
         # define in function so it can access variables directly
-        with progress_queue.set(updates):
-            return await chat_logic(
-                request.message, messages, get_orchestrator()
-            )
+        try:
+            with progress_queue.set(updates):
+                return await chat_logic(
+                    request.message, messages, get_orchestrator()
+                )
+        finally:
+            updates.put_nowait(None)
             
     try:
         # create_task allows us to run investigation while we await messages
