@@ -43,7 +43,8 @@ PROGRESS_MESSAGES = {
 
 
 def emit_progress(message: str) -> None:
-    """Add message to streaming queue (to frontend)"""
+    """Add message to streaming queue (to frontend).
+    Queue created in backend and passed using ContextVar."""
     # get queue from context var
     queue = progress_queue.get()
     
@@ -51,7 +52,6 @@ def emit_progress(message: str) -> None:
     # hence why we don't need an await
     if queue is not None:
         queue.put_nowait(message)
-
 
 
 def get_required_env(name: str) -> str:

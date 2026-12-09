@@ -2,6 +2,7 @@
 
 import logging
 import os
+from asyncio import Queue, create_task
 from contextlib import asynccontextmanager
 from functools import lru_cache
 from typing import Annotated
@@ -19,6 +20,7 @@ from pydantic import BaseModel, StringConstraints
 from agenticfactchecker.agents import agent_builder
 from agenticfactchecker.agents.base import BaseAgent
 from agenticfactchecker.agents.common import close_azure_credential
+from agenticfactchecker.tools.common import progress_queue
 from agenticfactchecker.utils.pipeline import ChatBlockedError, chat_logic
 
 load_dotenv()
@@ -76,11 +78,25 @@ async def chat(request: ChatRequest) -> ChatResponse:
     if conversation_id is None:
         conversation_id = uuid4()  # create a conversation ID to return
     messages = conversations.get(conversation_id, [])
+    
+    # create message queue for streaming to front end
+    # each request to orchestrator creates a new queue
+    updates = Queue()
 
+    async def investigate() -> tuple[str, list[BaseMessage]]:
+        # set progress queue for invesigation
+        # define in function so it can access variables directly
+        with progress_queue.set(updates):
+            return await chat_logic(
+                request.message, messages, get_orchestrator()
+            )
+            
     try:
-        response, updated_messages = await chat_logic(
-            request.message, messages, get_orchestrator()
-        )
+        # create_task allows us to run investigation while we await messages
+        # ie create the task, but handler (backend route - /chat) continues
+        # next line awaits the execution
+        investigation = create_task(investigate())  # call invesigation
+        response, updated_messages = await investigation  # wait for task
     except ChatBlockedError as error:
         raise HTTPException(status_code=403, detail=str(error)) from error
     except (
