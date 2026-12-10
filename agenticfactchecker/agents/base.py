@@ -144,7 +144,7 @@ class BaseAgent:
 
             if not calls:
                 return content
-            
+
             # concurrent tool calls
             results = await asyncio.gather(
                 *(run_tool_call(call, self.tools_by_name) for call in calls)

@@ -10,7 +10,7 @@ class ChatConfig:
     """
 
     MAX_HISTORY = 25  # of main conversation user<>orchestrator
-    MAX_TOTAL_TOOL_CALLS = 50 # decision verdict not included here
+    MAX_TOTAL_TOOL_CALLS = 50  # decision verdict not included here
     MAX_RESEARCHER_TOOL_CALLS = 20  # each time researcher is called
 
     # Block at or above: 2=low, 4=medium, 6=high.

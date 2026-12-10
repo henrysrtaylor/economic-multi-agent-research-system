@@ -2,8 +2,8 @@
 
 import logging
 import os
-from collections.abc import AsyncIterator
 from asyncio import CancelledError, Queue, create_task
+from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager, suppress
 from functools import lru_cache
 from typing import Annotated
@@ -22,6 +22,7 @@ from pydantic import BaseModel, StringConstraints
 from agenticfactchecker.agents import agent_builder
 from agenticfactchecker.agents.base import BaseAgent
 from agenticfactchecker.agents.common import close_azure_credential
+from agenticfactchecker.chat.models import ChatResponse, MessageData
 from agenticfactchecker.tools.common import progress_queue
 from agenticfactchecker.utils.pipeline import ChatBlockedError, chat_logic
 
@@ -62,15 +63,6 @@ class ChatRequest(BaseModel):
     conversation_id: UUID | None = None
 
 
-class ChatResponse(BaseModel):
-    response: str
-    conversation_id: UUID
-
-
-class MessageData(BaseModel):
-    message: str
-
-
 # helpers
 def encode_event(event: str, data: BaseModel) -> str:
     """encode sse event message - ie tool calls."""
@@ -83,16 +75,13 @@ async def read_progress(updates: Queue[str | None]) -> AsyncIterator[str]:
     # Continously loop over updates object
     while True:
         message = await updates.get()
-        
+
         if message is None:
             break
-            
+
         # produces items continously
-        yield encode_event(
-            "progress",
-            MessageData(message=message)
-        )
-    
+        yield encode_event("progress", MessageData(message=message))
+
 
 @lru_cache(maxsize=1)
 def get_orchestrator() -> BaseAgent:
@@ -102,15 +91,15 @@ def get_orchestrator() -> BaseAgent:
 @app.post("/chat")
 async def chat(request: ChatRequest) -> StreamingResponse:
     conversation_id = request.conversation_id
-    
+
     if conversation_id is not None and conversation_id not in conversations:
         raise HTTPException(status_code=404, detail="Conversation not found.")
-    
+
     if conversation_id is None:
         conversation_id = uuid4()  # create a conversation ID to return
-    
+
     messages = conversations.get(conversation_id, [])
-    
+
     # create message queue for streaming to front end
     # each request to orchestrator creates a new queue
     updates: Queue[str | None] = Queue()
@@ -129,12 +118,10 @@ async def chat(request: ChatRequest) -> StreamingResponse:
         # define in function so it can access variables directly
         try:
             with progress_queue.set(updates):
-                return await chat_logic(
-                    request.message, messages, get_orchestrator()
-                )
+                return await chat_logic(request.message, messages, get_orchestrator())
         finally:
             updates.put_nowait(None)
-    
+
     async def stream() -> AsyncIterator[str]:
         """Schedule the investigation and yield its progress as SSE events.
 
@@ -144,7 +131,7 @@ async def chat(request: ChatRequest) -> StreamingResponse:
         # create_task allows us to run investigation while we await messages
         # ie create the task, but handler (backend route - /chat) continues
         investigation = create_task(investigate())
-        
+
         # investigate triggers updates to populate
         try:
             # Forward the event from read_progress()
@@ -158,29 +145,23 @@ async def chat(request: ChatRequest) -> StreamingResponse:
             # investigation() adds None to the queue, stopping this loop
             async for event in read_progress(updates):
                 yield event
-            
+
             # await finished investigation
             # after None returned from read_progress
             response, updated_messages = await investigation
-            
+
             # update conversation ID
             conversations[conversation_id] = updated_messages
-            
+
             yield encode_event(
                 "final",
-                ChatResponse(
-                    response=response,
-                    conversation_id=conversation_id
-                )
+                ChatResponse(response=response, conversation_id=conversation_id),
             )
-        
+
         # add handling for streaming errors
         except ChatBlockedError as e:
-            yield encode_event(
-                "error", 
-                MessageData(message=str(e))
-            )
-        
+            yield encode_event("error", MessageData(message=str(e)))
+
         except (
             AzureError,
             OpenAIError,
@@ -188,21 +169,19 @@ async def chat(request: ChatRequest) -> StreamingResponse:
             ValueError,
             RuntimeError,
         ) as e:
-            logger.error(
-                f"Chat investigation failed: {type(e).__name__}"
-            )
+            logger.error(f"Chat investigation failed: {type(e).__name__}")
             yield encode_event(
-               "error",
-               MessageData(
-                   message=(
-                       "Couldnt safely complete that request. "
-                       "Your conversation history is unchanged. "
-                       "Please try again."
-                   )
-               ) 
+                "error",
+                MessageData(
+                    message=(
+                        "Couldnt safely complete that request. "
+                        "Your conversation history is unchanged. "
+                        "Please try again."
+                    )
+                ),
             )
-        
-        # if service disconnects or user quits or we leave stream 
+
+        # if service disconnects or user quits or we leave stream
         finally:
             # we check and ask investigation to finish
             if not investigation.done():
@@ -210,7 +189,7 @@ async def chat(request: ChatRequest) -> StreamingResponse:
                 # supress cancelation erroer
                 with suppress(CancelledError):
                     await investigation
-            
+
     return StreamingResponse(
         stream(),
         media_type="text/event-stream",

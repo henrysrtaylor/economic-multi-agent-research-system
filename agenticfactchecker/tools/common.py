@@ -39,6 +39,10 @@ PROGRESS_MESSAGES = {
     "research_web_news": "Getting web and news evidence...",
     "critic": "Getting an evidence review...",
     "decision_verdict": "Getting a verdict...",
+    "get_country_codes_world_bank": "Getting country codes...",
+    "list_indicators_world_bank": "Getting available indicators...",
+    "get_indicator_data_world_bank": "Getting economic figures...",
+    "search_web_news": "Getting web and news results...",
 }
 
 
@@ -47,7 +51,7 @@ def emit_progress(message: str) -> None:
     Queue created in backend and passed using ContextVar."""
     # get queue from context var
     queue = progress_queue.get()
-    
+
     # put message into queue without waiting
     # hence why we don't need an await
     if queue is not None:
@@ -121,13 +125,13 @@ async def run_tool_call(call, tools_by_name: dict) -> str:
     remaining = (
         overall_budget["remaining"] if overall_budget is not None else "not configured"
     )
-    # TODO: REMOVE AND MOVE TO STREAMING BACK TO FRONTEND AND ADD THINKING signal
-    print(
-        f"[Tool call] {call.function.name} "
-        f"{call.function.arguments}"
-        f"(budget before call: {remaining})",
-        flush=True,
-    )
+    # print to console
+    # print(
+    #     f"[Tool call] {call.function.name} "
+    #     f"{call.function.arguments}"
+    #     f"(budget before call: {remaining})",
+    #     flush=True,
+    # )
     try:
         trace = investigation_trace.get()
         agent_name = AGENT_TOOL_NAMES.get(call.function.name)
@@ -168,11 +172,11 @@ async def run_tool_call(call, tools_by_name: dict) -> str:
                 "arguments": arguments,
             }
             trace["agents"].append(record)
-        
+
         # get message to send based on function name and add to queue
         message = PROGRESS_MESSAGES.get(call.function.name, "Summoning Clippy...")
         emit_progress(message)
-        
+
         result = str(await tool.ainvoke(arguments))
         if record is not None:
             # dict are mutable so can change them in place

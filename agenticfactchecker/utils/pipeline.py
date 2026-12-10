@@ -10,6 +10,7 @@ from agenticfactchecker.tools.common import overall_tool_budget
 from agenticfactchecker.utils.content_safety import moderate_text, shield_prompt
 
 MAX_HISTORY = ChatConfig.MAX_HISTORY
+SCREENING_SIZE = 10_000
 
 
 class ChatBlockedError(ValueError):
@@ -42,8 +43,10 @@ async def chat_logic(
     if not response.strip():
         raise ValueError("The agent returned an empty response.")
 
-    for start in range(0, len(response), 10_000):
-        screening = await to_thread(moderate_text, response[start : start + 10_000])
+    for start in range(0, len(response), SCREENING_SIZE):
+        screening = await to_thread(
+            moderate_text, response[start : start + SCREENING_SIZE]
+        )
         if screening["blocked_categories"]:
             raise ChatBlockedError("I'm sorry, I can't share that response.")
 
