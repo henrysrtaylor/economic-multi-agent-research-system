@@ -34,6 +34,9 @@ Use Python 3.14 or newer, `uv`, and an Azure identity with access to the
 configured model deployments and Content Safety resource.
 From the repository root:
 
+Dependencies are sourced from public PyPI; `uv.lock` pins package versions and
+artifact hashes.
+
 Bash and PowerShell
 
 ```bash

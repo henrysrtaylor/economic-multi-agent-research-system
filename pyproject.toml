@@ -26,7 +26,7 @@ default-groups = ["dev"]
 link-mode = "copy"
 
 [[tool.uv.index]]
-url = "https://packagefeedproxy.microsoft.io/pypi/simple"
+url = "https://pypi.org/simple"
 default = true
 
 # Configured for your root `project_name` package
