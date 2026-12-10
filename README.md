@@ -1,5 +1,7 @@
 # Agentic Fact Checker
 
+EMARS: Economic Multi Agent Research System acts as a economic fact checker. Simply chat to the system and add a claim, which the system will research and critic its findings before providing you with a confidence of the claim. Aiming to target online disinfomation, EMARS uses a multi-agent ReAct framework with MCP server hosting discoverable tools.
+
 # political / economic focus?
 
 To work on:
@@ -22,12 +24,7 @@ To work on:
 - Future trends? OECD SDMX, IMF Data API / DataMapper API or even linear reg?
 - frontend streamlit?
 
------------------------ 
 
-## Related Projects
-
-- [Secure Azure ML environment](https://github.com/henrysrtaylor/azure-secure-ml-env): Infrastructure for securely hosting ML workloads.
-- [Azure RAG workflow accelerator](https://github.com/henrysrtaylor/azure-rag-accelerator): Retrieval-augmented generation workflows with your data.
 
 ## Core Components
 
