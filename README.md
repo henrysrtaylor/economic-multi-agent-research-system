@@ -4,19 +4,19 @@
 
 To work on:
 
-- Containerise frontend and backend as microservices - network? and compose
-- async tool calls? + rag async
 - change name? Economic multi agent research system? emars
 - streaming tool calls to frontend (plan in docs/streaming) alkso STOP backend prtinting
 
 - documentation
 - add disclaimer to readme and also in cli or frontend - not responsinle for unfactual info nor controversial opionions. Use as a reasearch tool
 - disclaimer to readme and front end saying - decision based on found evidence from sources. Not vertified the original source. label based on provided infomation, indicator of confidence but should not be treated as definitive probability. Also decision models are a new space.
+- comments
 
 ----------------------- 
 
 - on topic first pass guardrail for eco fact checking
 - tool validation between - change contracts etc
+- seperate budgets to protect certain parts such as decision or critic
 - if reject or something, any evidence what caused this? ie did migration cause NHS spending to icnrease >> NO, but here is what could have instead - so speculate other causes?
 - mcp auth?
 - Why questions also not just claims fact checking, like how or what or why

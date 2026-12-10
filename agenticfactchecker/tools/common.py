@@ -18,6 +18,12 @@ REQUEST_TIMEOUT = 45
 overall_tool_budget = ContextVar("overall_tool_budget", default=None)
 researcher_tool_budget = ContextVar("researcher_tool_budget", default=None)
 investigation_trace = ContextVar("investigation_trace", default=None)
+
+# set up progress queue to stream tool calls back to front end
+# stores Queue unlike above where "budget" stores a dictionary
+progress_queue = ContextVar("progress_queue", default=None)
+
+
 AGENT_TOOL_NAMES = {
     "researcher": "researcher",
     "research_world_bank": "world_bank",
@@ -25,6 +31,31 @@ AGENT_TOOL_NAMES = {
     "critic": "critic",
     "decision_verdict": "decision_verdict",
 }
+
+# messages front end recieves when calling each tool
+PROGRESS_MESSAGES = {
+    "researcher": "Getting research...",
+    "research_world_bank": "Getting World Bank data...",
+    "research_web_news": "Getting web and news evidence...",
+    "critic": "Getting an evidence review...",
+    "decision_verdict": "Getting a verdict...",
+    "get_country_codes_world_bank": "Getting country codes...",
+    "list_indicators_world_bank": "Getting available indicators...",
+    "get_indicator_data_world_bank": "Getting economic figures...",
+    "search_web_news": "Getting web and news results...",
+}
+
+
+def emit_progress(message: str) -> None:
+    """Add message to streaming queue (to frontend).
+    Queue created in backend and passed using ContextVar."""
+    # get queue from context var
+    queue = progress_queue.get()
+
+    # put message into queue without waiting
+    # hence why we don't need an await
+    if queue is not None:
+        queue.put_nowait(message)
 
 
 def get_required_env(name: str) -> str:
@@ -94,13 +125,13 @@ async def run_tool_call(call, tools_by_name: dict) -> str:
     remaining = (
         overall_budget["remaining"] if overall_budget is not None else "not configured"
     )
-    # TODO: REMOVE AND MOVE TO STREAMING BACK TO FRONTEND AND ADD THINKING signal
-    print(
-        f"[Tool call] {call.function.name} "
-        f"{call.function.arguments}"
-        f"(budget before call: {remaining})",
-        flush=True,
-    )
+    # print to console
+    # print(
+    #     f"[Tool call] {call.function.name} "
+    #     f"{call.function.arguments}"
+    #     f"(budget before call: {remaining})",
+    #     flush=True,
+    # )
     try:
         trace = investigation_trace.get()
         agent_name = AGENT_TOOL_NAMES.get(call.function.name)
@@ -119,26 +150,33 @@ async def run_tool_call(call, tools_by_name: dict) -> str:
         arguments = parse_tool_arguments(call.function.arguments)
         if record is not None:
             record["arguments"] = arguments
-        if overall_budget is None:  # has to be set
-            result = "[Tool Failure]: No investigation tool budget was configured."
-            return result
-        if overall_budget["remaining"] <= 0:  # must be above 0
-            result = "[Tool Failure]: Investigation tool-call budget exhausted."
-            return result
-        if researcher_budget is not None:  # does not need to be a researcher call
-            remaining = researcher_budget["remaining"]
-            if remaining <= 0:
-                result = "[Tool Failure]: Researcher tool-call budget exhausted."
+        if call.function.name != "decision_verdict":
+            if overall_budget is None:  # has to be set
+                result = "[Tool Failure]: No investigation tool budget was configured."
                 return result
-            researcher_budget["remaining"] -= 1
-        overall_budget["remaining"] -= 1
+            if overall_budget["remaining"] <= 0:  # must be above 0
+                result = "[Tool Failure]: Investigation tool-call budget exhausted."
+                return result
+            if researcher_budget is not None:
+                remaining = researcher_budget["remaining"]
+                if remaining <= 0:
+                    result = "[Tool Failure]: Researcher tool-call budget exhausted."
+                    return result
+                researcher_budget["remaining"] -= 1
+            overall_budget["remaining"] -= 1
 
+        # append action to trace
         if trace is not None and agent_name is not None:
             record = {
                 "agent": agent_name,
                 "arguments": arguments,
             }
             trace["agents"].append(record)
+
+        # get message to send based on function name and add to queue
+        message = PROGRESS_MESSAGES.get(call.function.name, "Summoning Clippy...")
+        emit_progress(message)
+
         result = str(await tool.ainvoke(arguments))
         if record is not None:
             # dict are mutable so can change them in place

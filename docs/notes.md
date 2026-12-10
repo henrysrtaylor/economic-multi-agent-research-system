@@ -48,16 +48,16 @@ critic and decision requests. The date is refreshed for each request, so the
 cached orchestrator does not retain yesterday's date. Agents are instructed
 to distinguish forecasts and incomplete current-year data from actuals.
 
-Each turn allows at most 50 tool calls. Each researcher invocation gets a fresh
-allowance of 40 nested calls, including specialist handoffs, their tools and
+Each turn allows at most 50 budgeted tool calls. Each researcher invocation gets a fresh
+allowance of 20 nested calls, including specialist handoffs, their tools and
 critic calls; a retry gets a new research allowance but does not reset the
-overall budget. There are no separate reserves for
-critic review or decisions. These limits are in `ChatConfig`.
+overall budget. There is no separate reserve for critic review.
+`decision_verdict` calls are exempt from both tool budgets. These limits are in `ChatConfig`.
 Rejected budget attempts do not consume a call, and unused
 research capacity does not bypass the overall cap.
 The overall budget dictionary is created per turn and the researcher budget
 per researcher invocation. Both are accessed through `ContextVar` objects.
-Nested research calls subtract from both budgets; calls outside research
+Nested research calls subtract from both budgets; other budgeted calls outside research
 subtract only from the overall budget. Setup and cleanup use `try/finally`
 in the chat pipeline and researcher wrapper, not context-manager helpers.
 
@@ -250,19 +250,24 @@ input-size limits also apply. No Azure resources are provisioned by these utilit
 
 `ChatConfig.MAX_TOTAL_TOOL_CALLS` sets the overall tool-call budget per chat
 investigation (default: 50). The chat scopes this allowance around the orchestrator
-run, and nested researcher, specialist, critic and decision tools share it.
+run, and nested researcher, specialist and critic tools share it.
+`decision_verdict` is exempt from both the overall and researcher tool budgets:
+it can execute with exhausted or unconfigured budgets and does not deduct slots.
+Its argument validation, tracing and error handling are unchanged, and per-agent
+model-loop limits still apply.
 Permission checks and argument validation remain unchanged. Each permitted,
 JSON-parsed attempt consumes one slot, even if tool-schema validation or execution
 fails. Unknown tools and invalid JSON are rejected before consuming a slot.
 
 Once exhausted, the tool runner returns an explicit `[Tool Failure]` without
-executing further tools. Existing per-agent model-loop limits still apply; this
+executing further budgeted tools; decision calls remain available.
+Existing per-agent model-loop limits still apply; this
 budget does not count model calls, HTTP retries or Content Safety requests.
 The chat pipeline sets `overall_tool_budget` before running the orchestrator
 and resets it in `finally`, including after exceptions. Each researcher
 invocation sets a fresh `researcher_tool_budget` and resets it in its own
 `finally`. No active flag is needed: the presence of a researcher budget means
-calls count against both allowances. Separate chat contexts do not overwrite each other's
+budgeted calls count against both allowances. Separate chat contexts do not overwrite each other's
 budgets. Parallel tools within the same investigation would still share counters
 and need concurrency-safe counting; new worker threads need explicit context
 propagation.
@@ -272,8 +277,8 @@ If calling an agent directly, set the overall context variable with a fresh
 budget dictionary and reset its returned token in `finally`, as the pipeline
 does. The researcher tool wrapper sets its own budget; if bypassing that wrapper
 to run a researcher agent directly, set and reset its context variable as well.
-Model-requested tools invoked without an active budget return an explicit
-configuration failure.
+Budgeted model-requested tools invoked without an active budget return an explicit
+configuration failure; `decision_verdict` does not require an active budget.
 
 ## Future data sources
 

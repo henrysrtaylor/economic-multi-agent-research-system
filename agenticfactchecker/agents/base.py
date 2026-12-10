@@ -1,3 +1,4 @@
+import asyncio
 import re
 from datetime import date
 from typing import TYPE_CHECKING
@@ -144,8 +145,17 @@ class BaseAgent:
             if not calls:
                 return content
 
-            for call in calls:
-                result = await run_tool_call(call, self.tools_by_name)
+            # concurrent tool calls
+            results = await asyncio.gather(
+                *(run_tool_call(call, self.tools_by_name) for call in calls)
+            )
+            # gather preserves input order
+            for call, result in zip(calls, results, strict=True):
                 messages.append(ToolMessage(content=result, tool_call_id=call.id))
+
+            # sequential
+            # for call in calls:
+            #     result = await run_tool_call(call, self.tools_by_name)
+            #     messages.append(ToolMessage(content=result, tool_call_id=call.id))
 
         return "[Stopped]: model-call limit reached."
