@@ -3,8 +3,8 @@
 import logging
 import os
 from collections.abc import AsyncIterator
-from asyncio import Queue, create_task
-from contextlib import asynccontextmanager
+from asyncio import CancelledError, Queue, create_task
+from contextlib import asynccontextmanager, suppress
 from functools import lru_cache
 from typing import Annotated
 from uuid import UUID, uuid4
@@ -66,9 +66,9 @@ class ChatResponse(BaseModel):
     conversation_id: UUID
 
 
-class ProgressData(BaseModel):
+class MessageData(BaseModel):
     message: str
-    
+
 
 # helpers
 def encode_event(event: str, data: BaseModel) -> str:
@@ -89,7 +89,7 @@ async def read_progress(updates: Queue[str | None]) -> AsyncIterator[str]:
         # produces items continously
         yield encode_event(
             "progress",
-            ProgressData(message=message)
+            MessageData(message=message)
         )
     
 
@@ -101,10 +101,13 @@ def get_orchestrator() -> BaseAgent:
 @app.post("/chat", response_model=ChatResponse)
 async def chat(request: ChatRequest) -> ChatResponse:
     conversation_id = request.conversation_id
+    
     if conversation_id is not None and conversation_id not in conversations:
         raise HTTPException(status_code=404, detail="Conversation not found.")
+    
     if conversation_id is None:
         conversation_id = uuid4()  # create a conversation ID to return
+    
     messages = conversations.get(conversation_id, [])
     
     # create message queue for streaming to front end
@@ -116,6 +119,11 @@ async def chat(request: ChatRequest) -> ChatResponse:
     # 3. Tools add progress messages to the queue as they run in run_tool_call.
     # 4. The investigation's finally block adds None to signal no more messages.
     async def investigate() -> tuple[str, list[BaseMessage]]:
+        """Run chat logic with this request's progress queue available to tools.
+
+        Return the screened answer and updated history. Always enqueue None
+        when execution ends so the progress reader knows to stop, even on failure.
+        """
         # set progress queue for invesigation
         # define in function so it can access variables directly
         try:
@@ -125,6 +133,82 @@ async def chat(request: ChatRequest) -> ChatResponse:
                 )
         finally:
             updates.put_nowait(None)
+    
+    async def stream() -> AsyncIterator[str]:
+        """Schedule the investigation and yield its progress as SSE events.
+
+        The investigation task produces queue messages. This async generator
+        forwards events from read_progress() while the investigation runs.
+        """
+        # create_task allows us to run investigation while we await messages
+        # ie create the task, but handler (backend route - /chat) continues
+        investigation = create_task(investigate())
+        
+        # investigate triggers updates to populate
+        try:
+            # Forward the event from read_progress()
+            # async for repeatedy requests the next string
+            # this block is just a wrapper for read_progress
+            # async for is a loop with is defined in read_progress
+            # when read_progress gets None, it breaks
+            # yield here pauses the loop and "returns" the event async
+            # remember tool calling adds tools to the ContextVar queue
+            # via emit_progress. When chat_logic finishes,
+            # investigation() adds None to the queue, stopping this loop
+            async for event in read_progress(updates):
+                yield event
+            
+            # await finished investigation
+            # after None returned from read_progress
+            response, updated_messages = await investigation
+            
+            # update conversation ID
+            conversations[conversation_id] = updated_messages
+            
+            yield encode_event(
+                "final",
+                ChatResponse(
+                    response=response,
+                    conversation_id=conversation_id
+                )
+            )
+        
+        # add handling for streaming errors
+        except ChatBlockedError as e:
+            yield encode_event(
+                "error", 
+                MessageData(message=str(e))
+            )
+        
+        except (
+            AzureError,
+            OpenAIError,
+            requests.RequestException,
+            ValueError,
+            RuntimeError,
+        ) as e:
+            logger.error(
+                f"Chat investigation failed: {type(e).__name__}"
+            )
+            yield encode_event(
+               "error",
+               MessageData(
+                   message=(
+                       "Couldnt safely complete that request. "
+                       "Your conversation history is unchanged. "
+                       "Please try again."
+                   )
+               ) 
+            )
+        
+        # if service disconnects or user quits or we leave stream 
+        finally:
+            # we check and ask investigation to finish
+            if not investigation.done():
+                investigation.cancel()
+                # supress cancelation erroer
+                with suppress(CancelledError):
+                    await investigation
             
     try:
         # create_task allows us to run investigation while we await messages
