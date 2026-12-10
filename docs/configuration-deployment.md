@@ -1,0 +1,121 @@
+# Configuration and deployment
+
+## Local setup
+
+Use Python **3.14 or newer**, `uv`, and an Azure identity with access to the
+configured model deployments and Content Safety resource.
+From the repository root in PowerShell:
+
+```powershell
+uv sync --locked
+if (-not (Test-Path .env)) { Copy-Item .env.example .env }
+az login
+```
+
+The copy step preserves an existing `.env`. Fill in its resource endpoints,
+deployment names and Web IQ key. Never commit credentials.
+
+The application loads `.env` automatically. Existing process environment
+variables take precedence; restart affected processes after configuration
+changes, including changes to cached authentication settings.
+
+## Configuration
+
+[.env.example](../.env.example) lists the settings:
+
+| Settings | Purpose |
+| --- | --- |
+| `FOUNDRY_URL`, `CHAT_MODEL`, `DECISION_MODEL`, `FOUNDRY_TOKEN_SCOPE` | Foundry endpoint, deployments and Entra token scope. |
+| `JUDGE_MODEL` | Deployment used by evaluation judges. |
+| `CONTENT_SAFETY_ENDPOINT`, `CONTENT_SAFETY_TOKEN_SCOPE`, `CONTENT_SAFETY_API_VERSION` | Moderation and Prompt Shields. Use the resource root, not the chat API path. |
+| `WEBIQ_API_URL`, `WEBIQ_API_KEY` | Web/news retrieval endpoint and API key. |
+| `WORLD_BANK_API_URL` | Public statistical API; no API key required. |
+| `BACKEND_HOST`, `BACKEND_PORT`, `MCP_HOST`, `MCP_PORT` | Local service addresses. |
+
+Azure clients use `DefaultAzureCredential`, not a model API key. Local Azure CLI
+login is one supported credential source; deployed processes need their own
+accessible identity and permissions.
+
+Foundry uses `https://ai.azure.com/.default`; Content Safety separately uses
+`https://cognitiveservices.azure.com/.default`. The Content Safety identity needs
+**Cognitive Services User** or equivalent analysis permissions and network
+access. Token refresh is automatic; these utilities do not provision resources.
+
+Use a chat URL ending in `/openai/v1/`, not `/api/projects/...` or the native
+decision endpoint. The decision client derives `/providers/microsoft/v1/`
+from the Foundry URL. Chat v1 does not need an `api-version` query parameter;
+Content Safety does require its configured REST version.
+
+For an incorrect-audience 401, check `FOUNDRY_TOKEN_SCOPE`, including overriding
+process variables. For a chat error requesting `api-version`, check the endpoint
+path. Replacing Web IQ with another search API also requires adapting its request
+and response formats, not just changing the URL.
+
+Agent parameters live in [agents/config.py](../agenticfactchecker/agents/config.py).
+History limits, tool budgets and moderation thresholds live in
+[chat/config.py](../agenticfactchecker/chat/config.py).
+
+## Run locally
+
+Run each command in a separate terminal from the repository root:
+
+```powershell
+uv run python -m app.mcp
+uv run python -m app.backend
+uv run python -m app.frontend
+```
+
+Start MCP and the backend before sending a claim from the console frontend.
+Use `exit` or `quit` to leave the frontend.
+See [evaluation](evaluation.md) for evaluation dependencies and execution.
+
+## Docker
+
+The [Dockerfiles](../docker) define backend, MCP and console frontend images.
+[Compose](../compose.yaml) builds the backend and MCP images; the frontend
+expects an image already named `fc-frontend`.
+
+The current Compose file is a starting point, not a complete deployment:
+
+- Provide Azure authentication inside both backend and MCP containers where
+  required. A host `az login` is not automatically available inside containers.
+- Compose passes Content Safety settings to both services: the backend screens
+  user input and answers, while MCP screens web/news evidence with Prompt Shields.
+- Build `fc-frontend` separately and run the console with an interactive
+  terminal; the current frontend service does not configure one.
+
+### Azure login inside Docker
+
+Both backend and MCP images include Azure CLI. For local development, start the
+services and log in **inside each running container**:
+
+```powershell
+docker compose up -d --build backend mcp
+docker compose exec backend az login --use-device-code
+docker compose exec mcp az login --use-device-code
+docker compose exec backend az account show
+docker compose exec mcp az account show
+docker compose restart backend mcp
+```
+
+Open the URL printed by Azure CLI in your host browser and enter the displayed
+device code yourself. Use an account with access to the configured Foundry and
+Content Safety resources. Restarting the services after login gives their cached
+credential objects a fresh start.
+
+Each login is stored in its container's Azure CLI cache. A restart preserves it;
+recreating or removing the container loses it because Compose does not mount a
+persistent credential volume. Log in again after recreation. Do not copy token
+caches into images or commit them.
+
+Backend login does not authenticate MCP; its separate login enables Content
+Safety's Prompt Shields checks on retrieved web/news evidence.
+The backend identity needs Foundry and Content Safety access; the MCP identity
+needs Content Safety access, not Foundry model access. The frontend needs no
+Azure login.
+
+For hosted deployments, prefer managed identity with the required resource
+permissions over interactive user login.
+
+The backend is published on host loopback port 8000. There is no production
+authentication or durable history; do not expose it publicly as-is.

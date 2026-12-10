@@ -24,12 +24,6 @@ To work on:
 
 ----------------------- 
 
-- Foundry intergrated with hosted agents??
-- Explore patterns of message queues rather than just tool calls?
-- memory?
-- Foundry IQ/ Graph RAG.
-
-
 ## Related Projects
 
 - [Secure Azure ML environment](https://github.com/henrysrtaylor/azure-secure-ml-env): Infrastructure for securely hosting ML workloads.
