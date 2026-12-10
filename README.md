@@ -1,93 +1,142 @@
 # Agentic Fact Checker
 
-# political / economic focus?
+EMARS: Economic Multi Agent Research System acts as a economic fact checker. Simply chat to the system and add a claim, which the system will research and critic its findings before providing you with a confidence of the claim. Targeting online disinformation, EMARS uses a multi-agent ReAct framework and MCP server.
 
-To work on:
+> [!NOTE]
+> Verdicts and confidence scores reflect retrieved evidence; original sources are not independently verified, scores are not definitive probabilities of truth, and decision models are an emerging technology.
 
-- change name? Economic multi agent research system? emars
-- streaming tool calls to frontend (plan in docs/streaming) alkso STOP backend prtinting
+## 🧩 Core Components
 
-- documentation
-- add disclaimer to readme and also in cli or frontend - not responsinle for unfactual info nor controversial opionions. Use as a reasearch tool
-- disclaimer to readme and front end saying - decision based on found evidence from sources. Not vertified the original source. label based on provided infomation, indicator of confidence but should not be treated as definitive probability. Also decision models are a new space.
-- comments
+- Orchestrator: manages the conversation, delegates research and presents findings and decisions.
+- Researcher: breaks claims into testable parts, gathers evidence and addresses review feedback.
+- Research specialists: retrieve economic statistics from the World Bank and contextual evidence from web/news sources.
+- Critic: reviews research for unsupported analysis, missing evidence and material limitations.
+- Decision model: classifies the overall claim and sub-claims using the reviewed evidence, returning verdict labels and confidence scores.
+- MCP tool server: exposes discoverable, allowlisted retrieval tools to the specialists.
+- Screened chat and streaming: FastAPI and a console frontend provide input/output screening, progress updates and in-memory conversation history.
+- Evaluation: golden cases, execution traces and model-based judges assess routing, verdicts and report quality.
 
------------------------ 
+## 🏗️ Architecture
 
-- on topic first pass guardrail for eco fact checking
-- tool validation between - change contracts etc
-- seperate budgets to protect certain parts such as decision or critic
-- if reject or something, any evidence what caused this? ie did migration cause NHS spending to icnrease >> NO, but here is what could have instead - so speculate other causes?
-- mcp auth?
-- Why questions also not just claims fact checking, like how or what or why
-- This has happened up to now so what will happen if this trend continues based on X, Y, Z
-- Future trends? OECD SDMX, IMF Data API / DataMapper API or even linear reg?
-- frontend streamlit?
+### System overview
 
------------------------ 
+The console, backend and MCP server run as separate processes. The backend owns
+the conversation and agent execution; MCP runs the retrieval tools.
 
-- Foundry intergrated with hosted agents??
-- Explore patterns of message queues rather than just tool calls?
-- memory?
-- Foundry IQ/ Graph RAG.
-
-
-## Related Projects
-
-- [Secure Azure ML environment](https://github.com/henrysrtaylor/azure-secure-ml-env): Infrastructure for securely hosting ML workloads.
-- [Azure RAG workflow accelerator](https://github.com/henrysrtaylor/azure-rag-accelerator): Retrieval-augmented generation workflows with your data.
-
-## Core Components
-
-- sample
-
-## Documentation
-
-- [Implementation notes](docs/notes.md): data flow, configuration, decision workflow, screening and budgets.
-- [Evaluation plan](docs/evaluation.md).
-- [Streaming plan](docs/streaming-tools.md).
-
-## Future Roadmap
-
-- sample
-
-## Project Structure
-
-```text
-py-project-starter/
-├── .github/
-│   └── workflows/
-│       └── ci.yml          # Continuous integration workflow
-├── project_name/           # Application package
-│   ├── utils/              # Reusable helper modules
-│   ├── __init__.py         # Public package interface
-│   └── main.py             # Application entry point
-├── tests/                  # Test suite
-├── docs/                   # Documentation
-├── .env.example            # Environment variable template
-├── .gitignore              # Git ignore rules
-├── pyproject.toml          # Project and tool configuration
-├── README.md               # Project documentation
-└── uv.lock                 # Locked dependency versions
+```mermaid
+flowchart LR
+    Console["Console frontend"] -->|"POST /chat"| Backend["FastAPI backend and agents"]
+    Backend -->|"SSE progress and final answer"| Console
+    Backend --> Foundry["Foundry chat and decision APIs"]
+    Backend -->|"Input/output moderation and user Prompt Shields"| Safety["Azure AI Content Safety"]
+    Backend -->|"MCP over HTTP"| MCP["MCP tool server"]
+    MCP --> WB["World Bank API"]
+    MCP --> Web["Web IQ API"]
+    MCP -->|"Document Prompt Shields"| Safety
 ```
 
-## Getting Started
+Backend and MCP authenticate to Azure independently. World Bank retrieval is
+public; Web IQ uses its own API key.
+
+### Agent overview
+
+Arrows show callable handoffs, with results returning to the caller. Research
+and review produce an evidence report; only the decision component assigns
+verdicts. The workflow is model-directed rather than a fixed execution graph.
+
+```mermaid
+flowchart TD
+    subgraph Chat["CHAT_MODEL: role-specific prompts and settings"]
+        Orchestrator --> Researcher
+        Researcher --> WB["World Bank specialist"]
+        Researcher --> Web["Web/news specialist"]
+        Researcher --> Critic["Critic: no tools"]
+    end
+
+    WB -->|"MCP"| WBTools["Country, indicator and data tools"]
+    Web -->|"MCP"| WebTool["Web/news search"]
+    Orchestrator -->|"Claim and reviewed evidence"| Decision
+
+    subgraph Native["DECISION_MODEL: native systemone API"]
+        Decision["Verdict and category probabilities"]
+    end
+```
+
+See [system architecture](docs/system-architecture.md) and
+[agent and model architecture](docs/agent-model-architecture.md) for details.
+
+## 💡 Potential Improvements
+
+Ideas for future exploration; not currently planned.
+
+- Topic screening guardrail: clarify the boundary between economic/political claims, and add an initial relevance check.
+- Broader question evaluation: expand coverage of exploratory "how", "what" and "why" questions alongside claim verification and in addition to alternative causes when evidence rejects a proposed explanation.
+- Trends and scenarios: explore forecasting, projections and what-if analysis.
+- Additional data sources: investigate IMF and OECD integration for broader statistical and forecast coverage.
+- Web interface: Streamlit frontend alongside the console.
+
+## 📚 Documentation
+
+- [System architecture](docs/system-architecture.md)
+- [Agent and model architecture](docs/agent-model-architecture.md)
+- [Evidence retrieval and tools](docs/evidence-retrieval.md)
+- [Guardrails](docs/guardrails.md)
+- [Streaming](docs/streaming.md)
+- [Evaluation](docs/evaluation.md)
+- [Configuration and deployment](docs/configuration-deployment.md)
+
+## 📁 Project Structure
+
+```text
+economic-multi-agent-research-system/
+├── .github/workflows/      # Continuous integration
+├── agenticfactchecker/     # Python import package
+│   ├── agents/            # Agent loops, builders and model configuration
+│   ├── chat/              # Chat settings and shared payload models
+│   ├── evaluation/        # Scoring, judges and result persistence
+│   ├── mcp/               # MCP client, discovery and tool adapter
+│   ├── prompts/           # Role prompts and decision rubric
+│   ├── tools/             # Agent handoffs and retrieval tools
+│   │   └── utils/         # World Bank indicator catalogue
+│   └── utils/             # Screened pipeline and Content Safety utilities
+├── app/
+│   ├── backend.py         # FastAPI chat and SSE endpoint
+│   ├── frontend.py        # Interactive console
+│   └── mcp.py             # MCP tool server
+├── docker/                # Backend, frontend and MCP Dockerfiles
+├── docs/                  # Architecture, behaviour and deployment guides
+├── eval/
+│   ├── data/              # Golden evaluation dataset
+│   ├── runs/              # Local evaluation outputs
+│   └── run.py             # Evaluation entry point
+├── tests/                 # Automated tests
+├── .env.example           # Configuration template
+├── compose.yaml           # Docker Compose services
+├── pyproject.toml         # Package metadata, dependencies and tooling
+├── README.md
+└── uv.lock                # Locked dependencies
+```
+
+## 🚀 Getting Started
 
 ### Prerequisites
 
 You need:
 
-- Python 3.12 or later
+- Python 3.14 or later
 - Git
 - [uv](https://docs.astral.sh/uv/)
+- [Azure CLI](https://learn.microsoft.com/cli/azure/install-azure-cli) for local login
+- Access to Foundry chat and decision deployments, an Azure AI Content Safety
+  resource, and a Web IQ API key
 
-Install uv on Windows:
+PowerShell (Windows): install uv
 
 ```powershell
 powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"
 ```
 
-Install uv on Linux or macOS:
+Bash (Linux/macOS): install uv
 
 ```bash
 curl -LsSf https://astral.sh/uv/install.sh | sh
@@ -95,63 +144,74 @@ curl -LsSf https://astral.sh/uv/install.sh | sh
 
 ### Clone the Repository
 
+PowerShell
+
 ```powershell
-git clone https://github.com/henrysrtaylor/algorithmic-chess-lab.git
-cd algorithmic-chess-lab
+git clone https://github.com/henrysrtaylor/economic-multi-agent-research-system.git
+Set-Location economic-multi-agent-research-system
 ```
+
+Bash
+
+```bash
+git clone https://github.com/henrysrtaylor/economic-multi-agent-research-system.git
+cd economic-multi-agent-research-system
+```
+
+Existing clones can keep their directory names. Run the remaining commands from
+your checkout's root.
 
 ### Install Dependencies
 
 From the project root, create or update the local virtual environment and
-install the project dependencies:
+install the project dependencies from the lockfile:
 
-```powershell
-uv sync
+Bash and PowerShell
+
+```bash
+uv sync --locked
 ```
 
-### Configure API access
+### Set Up the Environment File
 
-Copy the template once, then edit your local `.env`:
-
-```powershell
-Copy-Item .env.example .env
-```
-
-Do not overwrite an existing `.env`; add any missing settings instead.
-Replace the service and deployment placeholders with your own values, then run
-`az login` with an authorised identity. Restart after changing configuration.
+Set up and populate a `.env` file in the repository root using
+[.env.example](.env.example) as a reference. Add your Foundry endpoint and
+deployment names, Content Safety settings and Web IQ key. Keep the example's
+local host/port values unless you need different addresses.
 Commit only placeholders in `.env.example`, never the real `.env`.
-See [API access notes](docs/notes.md#api-access) for settings and troubleshooting.
+See [configuration and deployment](docs/configuration-deployment.md#configuration)
+for settings and troubleshooting.
 
-## Development
+### Sign In to Azure
 
-### Local backend and console frontend
+Use an identity authorised for your model deployments and Content Safety resource.
 
-Start the backend from the repository root:
+Bash and PowerShell
 
-```powershell
-uv run --no-sync python scripts\backend.py
+```bash
+az login
 ```
 
-In another terminal, start the frontend:
+Local processes can use this host login. Containers need separate logins; see
+[Docker authentication](docs/configuration-deployment.md#azure-login-inside-docker).
+Restart affected services after changing configuration or credentials.
 
-```powershell
-uv run python scripts\frontend.py
+### Start the Application
+
+Run each command in a separate terminal from the repository root, starting
+MCP and the backend before the frontend.
+
+Bash and PowerShell
+
+```bash
+uv run --locked python -m app.mcp
+uv run --locked python -m app.backend
+uv run --locked python -m app.frontend
 ```
 
-Interactive API documentation is available at `http://127.0.0.1:8000/docs`.
-Enter `exit` or `quit` to close the frontend.
-Keep the backend bound to loopback and run only one investigation at a time.
-See [local chat API notes](docs/notes.md#local-chat-api) for request formats and
-backend behaviour, and [Content Safety notes](docs/notes.md#content-safety-utilities)
-for screening configuration.
+Chat in the frontend terminal; enter `exit` or `quit` to leave. With the example
+settings, API documentation is available at `http://127.0.0.1:8000/docs`.
+Keep the backend local and avoid overlapping requests for the same conversation.
 
-### Checks
-
-Run the configured checks with:
-
-```powershell
-uv run ruff check .
-uv run ruff format --check .
-uv run pytest
-```
+For containers, follow the [Docker setup](docs/configuration-deployment.md#docker).
+For scoring runs, see [evaluation](docs/evaluation.md).

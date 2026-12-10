@@ -11,7 +11,7 @@ from agenticfactchecker.tools.world_bank import (
     list_indicators_world_bank,
 )
 
-mcp = MCPServer("Fact Checker Tools")
+mcp = MCPServer("EMARS Tools")
 
 
 # MCP web news tools

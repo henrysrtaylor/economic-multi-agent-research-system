@@ -1,6 +1,6 @@
 services:
   backend:
-    image: fc-backend
+    image: emars-backend
     build:
       context: .
       dockerfile: docker/Dockerfile.backend
@@ -19,7 +19,7 @@ services:
     ports:
       - "127.0.0.1:8000:${BACKEND_PORT:?Set BACKEND_PORT in .env}"
   mcp:
-    image: fc-mcp
+    image: emars-mcp
     build:
       context: .
       dockerfile: docker/Dockerfile.mcp
@@ -29,8 +29,11 @@ services:
       WEBIQ_API_URL: "${WEBIQ_API_URL:?Set WEBIQ_API_URL in .env}"
       WEBIQ_API_KEY: "${WEBIQ_API_KEY:?Set WEBIQ_API_KEY in .env}"
       WORLD_BANK_API_URL: "${WORLD_BANK_API_URL:?Set WORLD_BANK_API_URL in .env}"
+      CONTENT_SAFETY_ENDPOINT: "${CONTENT_SAFETY_ENDPOINT:?Set CONTENT_SAFETY_ENDPOINT in .env}"
+      CONTENT_SAFETY_TOKEN_SCOPE: "${CONTENT_SAFETY_TOKEN_SCOPE:?Set CONTENT_SAFETY_TOKEN_SCOPE in .env}"
+      CONTENT_SAFETY_API_VERSION: "${CONTENT_SAFETY_API_VERSION:?Set CONTENT_SAFETY_API_VERSION in .env}"
   frontend:
-    image: fc-frontend
+    image: emars-frontend
     environment:
       BACKEND_HOST: "backend"
       BACKEND_PORT: "${BACKEND_PORT:?Set BACKEND_PORT in .env}"

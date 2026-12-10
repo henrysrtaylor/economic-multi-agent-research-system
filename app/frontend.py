@@ -79,7 +79,23 @@ def read_events(response: requests.Response) -> Iterator[tuple[str, str]]:
 def main() -> None:
     conversation_id: str | None = None
 
-    print("\n\n" + "-" * 50 + "\nFact Checking Assistant\n" + "-" * 50, "\n")
+    print(
+        "\n\n"
+        + "-" * 50
+        + "\nEMARS - Economic Multi-Agent Research System\n"
+        + "-" * 50,
+        "\n",
+    )
+    print(
+        "Agent:\n\tHi, I'm EMARS, your economic research system. "
+        "I help you investigate claims and explore economic impacts.\n"
+    )
+    print(
+        "Disclaimer: Verdicts and confidence scores reflect retrieved evidence; "
+        "original sources are not independently verified, scores are not "
+        "definitive probabilities of truth, and decision models are an "
+        "emerging technology.\n"
+    )
 
     while True:
         user_input = input("\nUser:\n\t")

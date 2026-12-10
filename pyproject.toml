@@ -1,7 +1,7 @@
 [project]
-name = "agentic-fact-checker"
+name = "economic-multi-agent-research-system"
 version = "0.1.0"
-description = "A modern Python project starter templateMulti-agent fact-verification engine built with flexible model infrastructure, ReAct reasoning loops, and dynamic MCP tools."
+description = "EMARS: an evidence-based multi-agent system for economic research and claim verification."
 readme = "README.md"
 requires-python = ">=3.14"
 dependencies = [
@@ -26,7 +26,7 @@ default-groups = ["dev"]
 link-mode = "copy"
 
 [[tool.uv.index]]
-url = "https://packagefeedproxy.microsoft.io/pypi/simple"
+url = "https://pypi.org/simple"
 default = true
 
 # Configured for your root `project_name` package
