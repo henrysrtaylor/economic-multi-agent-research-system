@@ -1,7 +1,7 @@
 # System architecture
 
-The application separates the conversation, investigation logic and external
-research tools into three processes:
+**EMARS (Economic Multi-Agent Research System)** separates the conversation,
+investigation logic and external research tools into three processes:
 
 ```mermaid
 flowchart LR

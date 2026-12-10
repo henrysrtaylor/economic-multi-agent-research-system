@@ -79,7 +79,13 @@ def read_events(response: requests.Response) -> Iterator[tuple[str, str]]:
 def main() -> None:
     conversation_id: str | None = None
 
-    print("\n\n" + "-" * 50 + "\nFact Checking Assistant\n" + "-" * 50, "\n")
+    print(
+        "\n\n"
+        + "-" * 50
+        + "\nEMARS - Economic Multi-Agent Research System\n"
+        + "-" * 50,
+        "\n",
+    )
 
     while True:
         user_input = input("\nUser:\n\t")

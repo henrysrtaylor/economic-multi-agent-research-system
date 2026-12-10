@@ -3,57 +3,6 @@ revision = 3
 requires-python = ">=3.14"
 
 [[package]]
-name = "agentic-fact-checker"
-version = "0.1.0"
-source = { editable = "." }
-dependencies = [
-    { name = "aiohttp" },
-    { name = "azure-identity" },
-    { name = "fastapi" },
-    { name = "langgraph" },
-    { name = "mcp", extra = ["cli"] },
-    { name = "openai" },
-    { name = "pydantic" },
-    { name = "python-dotenv" },
-    { name = "requests" },
-    { name = "uvicorn" },
-]
-
-[package.dev-dependencies]
-dev = [
-    { name = "httpx" },
-    { name = "pytest" },
-    { name = "pytest-cov" },
-    { name = "ruff" },
-]
-eval = [
-    { name = "azure-ai-evaluation" },
-]
-
-[package.metadata]
-requires-dist = [
-    { name = "aiohttp", specifier = ">=3.14.5" },
-    { name = "azure-identity", specifier = ">=1.23.0" },
-    { name = "fastapi", specifier = ">=0.115.0" },
-    { name = "langgraph", specifier = ">=1.2.18" },
-    { name = "mcp", extras = ["cli"], specifier = ">=2.3.0" },
-    { name = "openai", specifier = ">=1.88.0" },
-    { name = "pydantic", specifier = ">=2.0.0" },
-    { name = "python-dotenv", specifier = ">=1.1.0" },
-    { name = "requests", specifier = ">=2.34.2" },
-    { name = "uvicorn", specifier = ">=0.30.0" },
-]
-
-[package.metadata.requires-dev]
-dev = [
-    { name = "httpx", specifier = ">=0.27.0" },
-    { name = "pytest", specifier = ">=8.0.0" },
-    { name = "pytest-cov", specifier = ">=4.1.0" },
-    { name = "ruff", specifier = ">=0.3.0" },
-]
-eval = [{ name = "azure-ai-evaluation", specifier = ">=1.18.12" }]
-
-[[package]]
 name = "aiohappyeyeballs"
 version = "2.7.1"
 source = { registry = "https://packagefeedproxy.microsoft.io/pypi/simple" }
@@ -619,6 +568,57 @@ sdist = { url = "https://ms-feed-25.pkgs.visualstudio.com/6f084628-a36d-42cb-934
 wheels = [
     { url = "https://ms-feed-25.pkgs.visualstudio.com/6f084628-a36d-42cb-934d-057357e379dc/_packaging/49d7402f-07bb-4b18-a9ce-086e6e98a554/pypi/download/distro/1.9/distro-1.9.0-py3-none-any.whl", hash = "sha256:7bffd925d65168f85027d8da9af6bddab658135b840670a223589bc0c8ef02b2", size = 20277, upload-time = "2026-07-23T19:04:46Z" },
 ]
+
+[[package]]
+name = "economic-multi-agent-research-system"
+version = "0.1.0"
+source = { editable = "." }
+dependencies = [
+    { name = "aiohttp" },
+    { name = "azure-identity" },
+    { name = "fastapi" },
+    { name = "langgraph" },
+    { name = "mcp", extra = ["cli"] },
+    { name = "openai" },
+    { name = "pydantic" },
+    { name = "python-dotenv" },
+    { name = "requests" },
+    { name = "uvicorn" },
+]
+
+[package.dev-dependencies]
+dev = [
+    { name = "httpx" },
+    { name = "pytest" },
+    { name = "pytest-cov" },
+    { name = "ruff" },
+]
+eval = [
+    { name = "azure-ai-evaluation" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "aiohttp", specifier = ">=3.14.5" },
+    { name = "azure-identity", specifier = ">=1.23.0" },
+    { name = "fastapi", specifier = ">=0.115.0" },
+    { name = "langgraph", specifier = ">=1.2.18" },
+    { name = "mcp", extras = ["cli"], specifier = ">=2.3.0" },
+    { name = "openai", specifier = ">=1.88.0" },
+    { name = "pydantic", specifier = ">=2.0.0" },
+    { name = "python-dotenv", specifier = ">=1.1.0" },
+    { name = "requests", specifier = ">=2.34.2" },
+    { name = "uvicorn", specifier = ">=0.30.0" },
+]
+
+[package.metadata.requires-dev]
+dev = [
+    { name = "httpx", specifier = ">=0.27.0" },
+    { name = "pytest", specifier = ">=8.0.0" },
+    { name = "pytest-cov", specifier = ">=4.1.0" },
+    { name = "ruff", specifier = ">=0.3.0" },
+]
+eval = [{ name = "azure-ai-evaluation", specifier = ">=1.18.12" }]
 
 [[package]]
 name = "fastapi"

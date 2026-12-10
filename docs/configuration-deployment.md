@@ -1,5 +1,24 @@
 # Configuration and deployment
 
+## Project name and clone directory
+
+**EMARS** stands for **Economic Multi-Agent Research System**.
+For a new checkout:
+
+```powershell
+git clone https://github.com/henrysrtaylor/economic-multi-agent-research-system.git
+Set-Location economic-multi-agent-research-system
+```
+
+Git uses `economic-multi-agent-research-system` as the default directory name
+for new clones. Existing clones can keep their current directory name; no folder
+rename is required. Run the commands below from whichever directory contains
+your checkout.
+
+The Python distribution is named `economic-multi-agent-research-system`, but
+the import package remains `agenticfactchecker`. Existing imports, module
+commands and source paths therefore stay unchanged.
+
 ## Local setup
 
 Use Python **3.14 or newer**, `uv`, and an Azure identity with access to the
@@ -72,8 +91,8 @@ See [evaluation](evaluation.md) for evaluation dependencies and execution.
 ## Docker
 
 The [Dockerfiles](../docker) define backend, MCP and console frontend images.
-[Compose](../compose.yaml) builds the backend and MCP images; the frontend
-expects an image already named `fc-frontend`.
+[Compose](../compose.yaml) builds `emars-backend` and `emars-mcp`; the frontend
+expects an image already named `emars-frontend`.
 
 The current Compose file is a starting point, not a complete deployment:
 
@@ -81,8 +100,15 @@ The current Compose file is a starting point, not a complete deployment:
   required. A host `az login` is not automatically available inside containers.
 - Compose passes Content Safety settings to both services: the backend screens
   user input and answers, while MCP screens web/news evidence with Prompt Shields.
-- Build `fc-frontend` separately and run the console with an interactive
+- Build `emars-frontend` separately and run the console with an interactive
   terminal; the current frontend service does not configure one.
+
+Build and run the frontend after starting and authenticating the services below:
+
+```powershell
+docker build -f docker\Dockerfile.frontend -t emars-frontend .
+docker compose run --rm --no-deps frontend
+```
 
 ### Azure login inside Docker
 

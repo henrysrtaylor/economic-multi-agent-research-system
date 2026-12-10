@@ -7,8 +7,10 @@ EMARS: Economic Multi Agent Research System acts as a economic fact checker. Sim
 To work on:
 
 - change name? Economic multi agent research system? emars
+- EMARS persona + reflected in frontend
 
-- documentation
+- index uv
+
 - add disclaimer to readme and also in cli or frontend - not responsinle for unfactual info nor controversial opionions. Use as a reasearch tool
 - disclaimer to readme and front end saying - decision based on found evidence from sources. Not vertified the original source. label based on provided infomation, indicator of confidence but should not be treated as definitive probability. Also decision models are a new space.
 

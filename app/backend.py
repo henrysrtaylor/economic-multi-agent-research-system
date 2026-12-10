@@ -52,7 +52,7 @@ async def lifespan(app: FastAPI):
 conversations: dict[UUID, list[BaseMessage]] = {}
 
 
-app = FastAPI(title="Local Fact Checker", lifespan=lifespan)
+app = FastAPI(title="EMARS - Economic Multi-Agent Research System", lifespan=lifespan)
 logger = logging.getLogger(__name__)
 
 
