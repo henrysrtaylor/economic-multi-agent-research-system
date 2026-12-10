@@ -86,6 +86,16 @@ def main() -> None:
         + "-" * 50,
         "\n",
     )
+    print(
+        "Agent:\n\tHi, I'm EMARS, your economic research system. "
+        "I help you investigate claims and explore economic impacts.\n"
+    )
+    print(
+        "Disclaimer: Verdicts and confidence scores reflect retrieved evidence; "
+        "original sources are not independently verified, scores are not "
+        "definitive probabilities of truth, and decision models are an "
+        "emerging technology.\n"
+    )
 
     while True:
         user_input = input("\nUser:\n\t")

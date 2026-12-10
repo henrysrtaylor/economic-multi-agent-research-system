@@ -2,6 +2,10 @@
 
 EMARS: Economic Multi Agent Research System acts as a economic fact checker. Simply chat to the system and add a claim, which the system will research and critic its findings before providing you with a confidence of the claim. Aiming to target online disinfomation, EMARS uses a multi-agent ReAct framework with MCP server hosting discoverable tools.
 
+## Disclaimer
+
+Verdicts and confidence scores reflect retrieved evidence; original sources are not independently verified, scores are not definitive probabilities of truth, and decision models are an emerging technology.
+
 # political / economic focus?
 
 To work on:
