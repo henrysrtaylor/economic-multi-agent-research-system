@@ -1,8 +1,8 @@
 # Streaming
 
-The backend uses **Server-Sent Events (SSE)** on `POST /chat`.
+The backend uses Server-Sent Events (SSE) on `POST /chat`.
 It streams progress messages during an investigation, then sends one screened
-final answer. It does **not** stream model tokens or internal reasoning.
+final answer. It does not stream model tokens or internal reasoning.
 
 SSE keeps one HTTP response open so the backend can send updates as they become
 available. This fits the one-way progress feed without needing WebSockets.
@@ -117,7 +117,7 @@ incomplete frames are treated as errors, not successful responses.
 ## Errors and cancellation
 
 Validation errors and unknown conversation IDs return ordinary HTTP errors
-before streaming begins: **422** for invalid request data and **404** for an
+before streaming begins: 422 for invalid request data and 404 for an
 unknown conversation. Once streaming starts, handled investigation failures
 use an `error` event instead of changing the HTTP status. An HTTP 200 therefore
 does not by itself mean the investigation succeeded.

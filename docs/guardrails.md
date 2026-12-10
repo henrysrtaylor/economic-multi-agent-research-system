@@ -15,17 +15,17 @@ The [shared pipeline](../agenticfactchecker/utils/pipeline.py) then:
 4. Moderates the completed answer in chunks of up to 10,000 characters before
    returning it or saving history.
 
-Hate, Sexual, SelfHarm and Violence currently block at severity **4 or above**.
+Hate, Sexual, SelfHarm and Violence currently block at severity 4 or above.
 Thresholds are configured in [ChatConfig](../agenticfactchecker/chat/config.py).
 Unavailable or malformed screening results raise errors rather than bypassing
 the check.
 
-Threshold values can be **2** (low), **4** (medium) or **6** (high).
+Threshold values can be 2 (low), 4 (medium) or 6 (high).
 Output chunking avoids truncation but does not preserve full-report context
 for detection. These utilities supplement, rather than configure or replace,
 deployment-level Foundry content filters.
 
-Web/news evidence is separately checked **inside the MCP process**, using Content
+Web/news evidence is separately checked inside the MCP process, using Content
 Safety's document Prompt Shields, in batches of up to five evidence objects.
 Detected attacks quarantine the search result; screening failures prevent that
 evidence from being returned.
@@ -47,8 +47,8 @@ not safe-content defaults.
 
 ## Execution limits
 
-- **50 tool calls per investigation**, shared across nested calls.
-- **20 tool calls per researcher invocation**, shared with its specialists and
+- 50 tool calls per investigation, shared across nested calls.
+- 20 tool calls per researcher invocation, shared with its specialists and
   critic; these also consume the overall allowance.
 - Decision calls are exempt from both tool budgets so a usable partial report
   can still receive a verdict.

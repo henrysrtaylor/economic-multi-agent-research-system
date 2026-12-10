@@ -74,8 +74,8 @@ It receives a claim, a reviewed evidence report and the current date. It cannot
 search or independently verify sources.
 
 The orchestrator is instructed to request an overall verdict and a separate
-decision for every distinct sub-claim. The five categories are **Strong accept**,
-**Weak accept**, **Neutral**, **Weak reject** and **Strong reject**.
+decision for every distinct sub-claim. The five categories are Strong accept,
+Weak accept, Neutral, Weak reject and Strong reject.
 Probabilities describe model classification of the supplied report, not
 independently verified probabilities that a claim is true.
 
@@ -89,9 +89,9 @@ the verdict answer and probabilities. Close its client after use.
 Prompts request a short conversational opening and plain-language explanation,
 then a compact report for simple claims or fuller findings for complex ones.
 Reports preserve the checked claim, assumptions, evidence and caveats. Detailed
-findings separate **Data shows**, **Interpretation** and **Uncertainty**.
+findings separate Data shows, Interpretation and Uncertainty.
 
-One shared **Confidence in decision** table shows all five category probabilities
+One shared Confidence in decision table shows all five category probabilities
 for the overall claim and any sub-claims. Numbered citations map to exact returned
 source URLs; the full evidence register stays in decision handoffs unless the
 user requests it. No separate renderer enforces this layout.

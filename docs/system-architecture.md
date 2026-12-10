@@ -1,6 +1,6 @@
 # System architecture
 
-**EMARS (Economic Multi-Agent Research System)** separates the conversation,
+EMARS (Economic Multi-Agent Research System) separates the conversation,
 investigation logic and external research tools into three processes:
 
 ```mermaid

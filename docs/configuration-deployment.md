@@ -2,12 +2,21 @@
 
 ## Project name and clone directory
 
-**EMARS** stands for **Economic Multi-Agent Research System**.
+EMARS stands for Economic Multi-Agent Research System.
 For a new checkout:
+
+PowerShell
 
 ```powershell
 git clone https://github.com/henrysrtaylor/economic-multi-agent-research-system.git
 Set-Location economic-multi-agent-research-system
+```
+
+Bash
+
+```bash
+git clone https://github.com/henrysrtaylor/economic-multi-agent-research-system.git
+cd economic-multi-agent-research-system
 ```
 
 Git uses `economic-multi-agent-research-system` as the default directory name
@@ -21,17 +30,19 @@ commands and source paths therefore stay unchanged.
 
 ## Local setup
 
-Use Python **3.14 or newer**, `uv`, and an Azure identity with access to the
+Use Python 3.14 or newer, `uv`, and an Azure identity with access to the
 configured model deployments and Content Safety resource.
-From the repository root in PowerShell:
+From the repository root:
 
-```powershell
+Bash and PowerShell
+
+```bash
 uv sync --locked
-if (-not (Test-Path .env)) { Copy-Item .env.example .env }
 az login
 ```
 
-The copy step preserves an existing `.env`. Fill in its resource endpoints,
+Set up and populate a `.env` file in the repository root using
+[.env.example](../.env.example) as a reference. Add your resource endpoints,
 deployment names and Web IQ key. Never commit credentials.
 
 The application loads `.env` automatically. Existing process environment
@@ -57,7 +68,7 @@ accessible identity and permissions.
 
 Foundry uses `https://ai.azure.com/.default`; Content Safety separately uses
 `https://cognitiveservices.azure.com/.default`. The Content Safety identity needs
-**Cognitive Services User** or equivalent analysis permissions and network
+Cognitive Services User or equivalent analysis permissions and network
 access. Token refresh is automatic; these utilities do not provision resources.
 
 Use a chat URL ending in `/openai/v1/`, not `/api/projects/...` or the native
@@ -78,10 +89,12 @@ History limits, tool budgets and moderation thresholds live in
 
 Run each command in a separate terminal from the repository root:
 
-```powershell
-uv run python -m app.mcp
-uv run python -m app.backend
-uv run python -m app.frontend
+Bash and PowerShell
+
+```bash
+uv run --locked python -m app.mcp
+uv run --locked python -m app.backend
+uv run --locked python -m app.frontend
 ```
 
 Start MCP and the backend before sending a claim from the console frontend.
@@ -105,17 +118,28 @@ The current Compose file is a starting point, not a complete deployment:
 
 Build and run the frontend after starting and authenticating the services below:
 
+PowerShell
+
 ```powershell
 docker build -f docker\Dockerfile.frontend -t emars-frontend .
+docker compose run --rm --no-deps frontend
+```
+
+Bash
+
+```bash
+docker build -f docker/Dockerfile.frontend -t emars-frontend .
 docker compose run --rm --no-deps frontend
 ```
 
 ### Azure login inside Docker
 
 Both backend and MCP images include Azure CLI. For local development, start the
-services and log in **inside each running container**:
+services and log in inside each running container:
 
-```powershell
+Bash and PowerShell
+
+```bash
 docker compose up -d --build backend mcp
 docker compose exec backend az login --use-device-code
 docker compose exec mcp az login --use-device-code

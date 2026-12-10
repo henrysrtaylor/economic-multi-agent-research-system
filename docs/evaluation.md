@@ -63,16 +63,19 @@ Each run creates a timestamped directory under `eval\runs\<split>` containing:
 
 Snapshots are saved after completed cases; an aborted run preserves partial
 output and re-raises the error. Traces can contain full inputs and retrieved
-content, so review them before sharing.
+content, so review them before sharing. Generated run outputs are excluded from
+Git and Docker build contexts.
 
 ## Run
 
 Configure the normal research and screening services, set `JUDGE_MODEL`, and
 start the MCP server. Then run from the repository root:
 
-```powershell
+Bash and PowerShell
+
+```bash
 uv sync --locked --group eval
-uv run --group eval python -m eval.run
+uv run --locked --group eval python -m eval.run
 ```
 
 The dataset and artifacts are local, but investigations and judges call remote
