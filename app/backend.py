@@ -14,6 +14,7 @@ import uvicorn
 from azure.core.exceptions import AzureError
 from dotenv import load_dotenv
 from fastapi import FastAPI, HTTPException
+from fastapi.responses import StreamingResponse
 from langchain_core.messages import BaseMessage
 from openai import OpenAIError
 from pydantic import BaseModel, StringConstraints
@@ -98,8 +99,8 @@ def get_orchestrator() -> BaseAgent:
     return agent_builder("orchestrator")
 
 
-@app.post("/chat", response_model=ChatResponse)
-async def chat(request: ChatRequest) -> ChatResponse:
+@app.post("/chat")
+async def chat(request: ChatRequest) -> StreamingResponse:
     conversation_id = request.conversation_id
     
     if conversation_id is not None and conversation_id not in conversations:
@@ -210,32 +211,10 @@ async def chat(request: ChatRequest) -> ChatResponse:
                 with suppress(CancelledError):
                     await investigation
             
-    try:
-        # create_task allows us to run investigation while we await messages
-        # ie create the task, but handler (backend route - /chat) continues
-        # next line awaits the execution
-        investigation = create_task(investigate())  # call invesigation
-        response, updated_messages = await investigation  # wait for task
-    except ChatBlockedError as error:
-        raise HTTPException(status_code=403, detail=str(error)) from error
-    except (
-        AzureError,
-        OpenAIError,
-        requests.RequestException,
-        ValueError,
-        RuntimeError,
-    ) as error:
-        logger.error("Chat investigation failed: %s", type(error).__name__)
-        raise HTTPException(
-            status_code=503,
-            detail=(
-                "Couldn't safely complete that request. "
-                "Your conversation history is unchanged. Please try again."
-            ),
-        ) from error
-
-    conversations[conversation_id] = updated_messages
-    return ChatResponse(response=response, conversation_id=conversation_id)
+    return StreamingResponse(
+        stream(),
+        media_type="text/event-stream",
+    )
 
 
 if __name__ == "__main__":
